@@ -39,12 +39,15 @@ The account backup does not include game files, music or replays. The server sto
 ## Updates and troubleshooting
 
 - The client checks GitHub Releases on startup. Finish any match and close extra instances before installing an update. Starting with 0.9.39, the update window shows release notes and the installer can retry an interrupted download.
+- If setup opens without an update offer just after a release, check again from Settings a little later. You can also download the full portable ZIP from the release page.
 - If the game check fails, verify that both ZIPs are in the same folder and match the supported revision. Renaming a different set will not fix it.
 - Open **Settings → Client → Network diagnostics** to check the lobby and relay services. The pre-match check shows the route, ping, jitter and packet loss. A short sample can change during play.
 - To report a problem, include the client version, Windows version, exact steps and error text. Remove private data. Never attach a player key, account backup or game archive.
 
 ## Licenses and credits
 
-Original SF3 Next code is licensed under MIT. FBNeo, GGPO and other third-party components retain their own licenses. This bundle is intended for non-commercial use. See `LICENSE`, `NOTICE.md` and the component notices in the portable package. The corresponding FBNeo, GGPO and transport source materials are in `licenses/SF3-Sources.zip`.
+Original SF3 Next code is licensed under MIT. FBNeo, GGPO and other third-party components retain their own licenses. This bundle is intended for non-commercial use. See `LICENSE`, `NOTICE.md` and the component notices in the portable package. A fresh installation includes the corresponding FBNeo, GGPO and transport source materials in `licenses/SF3-Sources.zip`.
+
+**After an in-app update**, the separate source archive on disk may still belong to the previous version. To get the matching copy, open Settings, find the licenses and sources panel and choose the option to save sources. The client exports the archive embedded in the running version.
 
 SF3 Next is an independent fan project and is not affiliated with Capcom. Game names and trademarks belong to their respective owners.
