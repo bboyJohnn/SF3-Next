@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="196" viewBox="0 0 1120 196" role="img" aria-labelledby="title description">
+  <title id="title">SF3 Next</title>
+  <desc id="description">The red and ivory SF3 Next wordmark between blue and red arcade life bars.</desc>
+  <!-- The letterforms are the project's own paths from client/Build-Icon.ps1. -->
+  <defs>
+    <linearGradient id="warm" x2="0" y2="1">
+      <stop stop-color="#ffbf69"/>
+      <stop offset=".48" stop-color="#ff703d"/>
+      <stop offset=".5" stop-color="#ff462f"/>
+      <stop offset="1" stop-color="#ee253a"/>
+    </linearGradient>
+    <linearGradient id="white" x2="0" y2="1">
+      <stop stop-color="#fffaf0"/>
+      <stop offset=".48" stop-color="#fffaf0"/>
+      <stop offset=".5" stop-color="#bccee3"/>
+      <stop offset="1" stop-color="#f8faff"/>
+    </linearGradient>
+    <pattern id="screen" width="4" height="4" patternUnits="userSpaceOnUse">
+      <path d="M0 0H4" stroke="#7186ac" stroke-opacity=".14"/>
+    </pattern>
+    <g id="meter">
+      <path d="M0 74H221L203 121H0Z" fill="#121a2b" stroke="#64738c" stroke-width="2"/>
+      <path d="M0 80H211L198 115H0Z"/>
+      <path d="M0 84H208L204 94H0Z" fill="#fff" opacity=".37"/>
+      <path d="M24 80 11 115M45 80 32 115M66 80 53 115M87 80 74 115M108 80 95 115M129 80 116 115M150 80 137 115M171 80 158 115M192 80 179 115" stroke="#0a1120" stroke-width="2"/>
+      <path d="M0 128H198L196 133H0Z"/>
+      <path d="M118 51H151L145 67H112ZM158 51H191L185 67H152Z" fill="#ffc650"/>
+      <path d="M10 144H28L20 165H2ZM35 144H53L45 165H27ZM60 144H78L70 165H52Z" opacity=".55"/>
+    </g>
+  </defs>
+  <rect width="1120" height="196" fill="#0c101b"/>
+  <path d="M0 0H301L226 196H0Z" fill="#121e33"/>
+  <path d="M1120 0H819L744 196H1120Z" fill="#2c1420"/>
+  <path d="M90 0H330L255 196H15ZM790 0H1030L955 196H715Z" fill="#141826" opacity=".55"/>
+  <rect width="1120" height="196" fill="url(#screen)"/>
+  <g fill="#51c2ff"><use href="#meter"/></g>
+  <g fill="#ff5863" transform="translate(1120) scale(-1 1)"><use href="#meter"/></g>
+  <g transform="translate(261 36) skewX(-14)">
+    <path d="M10 8H581L573 132H4Z" fill="#050814"/>
+    <g transform="scale(1.2) translate(-26 -65)" fill="url(#warm)">
+      <path d="M49 65H91V87H52V104H79L91 116V149L72 168H26V145H65V127H39L26 114V87Z"/>
+      <path d="M100 65H158V87H126V106H151V128H126V168H100Z"/>
+      <path d="M166 65H216L229 78V105L218 116L229 127V154L215 168H163V146H204V126H177V106H204V87H166Z"/>
+    </g>
+    <g transform="translate(269 0) scale(2.06 3.17) translate(-30 -181)" fill="url(#white)">
+      <path d="M30 181H41L56 203V181H66V220H55L40 198V220H30Z M73 181H104V190H84V196H101V204H84V211H104V220H73Z M108 181H121L129 193L137 181H149L135 200L149 220H136L128 208L120 220H107L122 200Z M151 181H186V191H174V220H163V191H151Z"/>
+    </g>
+    <path d="M602 0H616V123H602Z M625 0H632V123H625Z" fill="#fa4446"/>
+  </g>
+</svg>
