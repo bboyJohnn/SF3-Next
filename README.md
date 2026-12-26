@@ -15,10 +15,10 @@
   &nbsp; · &nbsp; <a href="https://github.com/bboyJohnn/SF3-Next/issues">Report a bug</a>
 </p>
 
-> [!NOTE]
-> **Public alpha · [0.9.44](https://github.com/bboyJohnn/SF3-Next/releases/latest)** for Windows x64
->
-> **Development preview · 0.9.57** is not available for download yet. This guide covers both versions. Look for **Preview** to see what’s coming.
+**Alpha · [0.9.57](https://github.com/bboyJohnn/SF3-Next/releases/tag/v0.9.57) · Windows x64**
+
+> [!TIP]
+> **Upgrading from 0.9.44?** Open SF3 Next and accept the update, or download the portable ZIP above. Update both players and spectators for live viewing and replay sharing.
 
 [First launch](#first-launch) · [Play](#play) · [Ranked sets](#ranked-sets) · [Tournaments](#tournaments) · [Training](#training) · [Replays](#replays) · [Account](#account) · [Help](#help) · [Source materials](#source-materials) · [Credits](#credits)
 
@@ -43,18 +43,18 @@ SF3 Next/
     └── sfiii3nr1.zip    ← Japan 990512, No CD
 ```
 
-This shows the files to look for. Keep the other folders from the ZIP too. The game itself is **not included**. The client verifies file contents as well as names. If either file fails verification, check the [setup instructions](#help) below.
+This shows the files to look for. Keep the other folders from the ZIP too. The game itself is **not included**. The client verifies file contents as well as names. See `client/ROM.md` inside the ZIP for accepted sets and validation errors.
 
 ## Play
 
-**Preview · 0.9.57** — Browse the five banners on **Home**. Open the welcome banner for the lobby, GitHub and Discord, or jump straight to matchmaking, settings, tournaments or training.
+On **Home**, use the arrows to browse the banners. Jump to matchmaking, settings, tournaments or training. The welcome banner opens the lobby and includes links to GitHub and Discord.
 
 | I want to… | Where to go |
 | --- | --- |
-| Play a specific person | In 0.9.44, choose **Challenge** in the online player list. In the **preview**, open the player’s profile and choose **Challenge** beside **Message**. |
+| Play a specific person | **Home → Online players → player profile → Challenge**. The button sits beside **Message**. If the player is busy, check their current activity instead. |
 | Play for Elo | **Matchmaking → Find match**. The search starts with nearby ratings and low ping, then widens over time. Both players must accept. |
 | Host a casual session | **Lobby → Create room**. Choose a public listing or share a private invite code. Take a left or right seat and ready up. Both players must be ready. |
-| Watch a set | **Preview** · Open a player’s profile or a live table and choose **Watch match**. Private games require room membership. |
+| Watch a set | Open a player’s profile or a live table and choose **Watch match** when a slot is available. Private games require room membership. |
 | Stay in touch | **Friends** shows requests and unread messages. Use the player ID to recognize someone after a nickname change. |
 | Play offline | Put both game archives in `ROMs` and launch `scripts\Play-Offline.cmd`. |
 
@@ -63,9 +63,7 @@ This shows the files to look for. Keep the other folders from the ZIP too. The g
 
 ### After the final K.O.
 
-**Public alpha · 0.9.44** — After a loss, tap a punch, kick or Start to play again. The winner keeps their fighter. Ranked sets end at two wins.
-
-**Preview** — Both players have **10 seconds** to request another game. Release any held button, then tap **any punch, kick or Start**. The game keeps running while you decide.
+Both players have **10 seconds** to request another game. Release any held button, then tap **any punch, kick or Start**. The game keeps running while you decide.
 
 - **Both confirm** → the losing player can pick a new fighter. The winner keeps their fighter and may change Super Art.
 - **Either player passes** → the session ends for both. The completed game still counts. Declining a ranked rematch carries no extra penalty.
@@ -75,9 +73,9 @@ This shows the files to look for. Keep the other folders from the ZIP too. The g
 
 SF3 Next uses GGPO rollback over Iroh and QUIC. The clients try a direct **P2P** path and can use a **Relay** when a direct route is unavailable. Before a match, check ping, jitter and packet loss. A short sample can change during play.
 
-In the **preview**, **ping appears next to your opponent**. The rollback frame count and route appear on your side. Viewers see the players and score without either player’s network readout.
+In a match, **ping appears next to your opponent**. The rollback frame count and route appear on your side. Viewers see the players and score without either player’s network readout.
 
-| Settings in the preview | What you can change |
+| Settings | What you can change |
 | --- | --- |
 | **Appearance** | Theme, wallpaper, player list side and width, connection icons or signal bars |
 | **Game** | Match overlay, input delay, in-game chat, rematch timer and confirmation indicators. Hiding the timer leaves the deadline unchanged. |
@@ -100,9 +98,6 @@ New players start at **1,500 Elo**. Within a rolling hour, the same pair can pla
 Lobby results have their own win/loss record. Only ranked matchmaking changes Elo. Win **100 games with a fighter** across ranked and lobby play to unlock that fighter’s portrait.
 
 ## Tournaments
-
-> [!NOTE]
-> **Preview** · The tournament tab and bracket tools are coming in a future release.
 
 **Tournaments** has a list and a calendar. Times follow the clock on your PC. Open an event to see the bracket, rules, entrants and chat. Tournament results are separate from ranked Elo.
 
@@ -143,17 +138,15 @@ In **Settings → Emulator → Controls**, choose a keyboard or gamepad, map you
 | <kbd>F4</kbd> | Return to character and Super Art selection |
 | <kbd>F5</kbd> | Open FBNeo input settings |
 
-**Preview · Automatic control import** — To edit bindings in FBNeo, launch a game from SF3 Next, press <kbd>F5</kbd> and leave **Auto-save input mapping** enabled. Close the emulator normally to import your changes. Existing named presets stay intact. Save a preset in **Controls** to recall those bindings when reconnecting the controller. Spectating and replay playback skip this import.
+To edit bindings in FBNeo, launch a game from SF3 Next, press <kbd>F5</kbd> and leave **Auto-save input mapping** enabled. Close the emulator normally to import your changes. Existing named presets stay intact. Save a preset in **Controls** to recall those bindings when reconnecting the controller. Spectating and replay playback skip this import.
 
 For a quick drill, set the dummy to block and test whether a string leaves a gap. Reset with <kbd>F3</kbd> between attempts.
 
 ## Replays
 
 - **On this PC** · Open **Replays**, select a game and choose **Watch replay**. Local playback needs the two game archives and works offline.
-- **From another player · Preview** · In **Replays → Match history**, choose an online player. Eligible recordings come from that player’s client. If the owner disconnects, try again when they return.
-- **Live viewing · Preview** · The table host sends confirmed inputs to authorized viewers over Iroh. You can follow rematches with the running score. Joining a long set late can take time.
-
-For shared replays and live viewing, both sides need clients that support direct transfers. These features are unavailable on 0.9.44.
+- **From another player** · In **Replays → Match history**, choose an online player. Eligible recordings come from that player’s client. If the owner disconnects, try again when they return.
+- **Live viewing** · The table host sends confirmed inputs to authorized viewers over Iroh. You can follow rematches with the running score. Joining a long set late can take time.
 
 The room service keeps match results and replay references with checksums. **Replay files stay on player devices.** The service manages viewer access without buffering the input stream.
 
@@ -179,7 +172,7 @@ Check the folder for both ZIPs, including file extensions. Use the Japan 990512 
 <details>
 <summary><strong>I cannot connect or find a match</strong></summary>
 
-Open **Settings → Client → Network diagnostics** to check the lobby and relay. Leave active rooms or spectator sessions before starting a search. Check that the other player is available and that you have not reached the repeat-pair limit. To challenge a friend on 0.9.44, use the online player list.
+Open **Settings → Client → Network diagnostics** to check the lobby and relay. Leave active rooms or spectator sessions before starting a search. Check that the other player is available and that you have not reached the repeat-pair limit. To play a particular friend, use their profile.
 
 </details>
 
