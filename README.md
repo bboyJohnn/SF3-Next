@@ -16,7 +16,7 @@
 
 <p align="center"><sub>ALPHA &nbsp; / &nbsp; 0.9.61 GUIDE &nbsp; / &nbsp; FBNeo &nbsp; + &nbsp; GGPO rollback &nbsp; / &nbsp; Iroh over QUIC</sub></p>
 
-[First launch](#first-launch) · [Play](#play) · [Ranked sets](#ranked-sets) · [Tournaments](#tournaments) · [Training](#training) · [Replays](#replays) · [Account](#account) · [Help](#help) · [Credits](#credits)
+[First launch](#first-launch) · [Play](#play) · [Ranked sets](#ranked-sets) · [Tournaments](#tournaments) · [Training](#training) · [Replays](#replays) · [Account](#account) · [Help](#help) · [Source](#source-materials) · [Credits](#credits)
 
 > [!NOTE]
 > **New installation?** Download the Windows ZIP above and start `SF3-Next.exe`. The separate `-portable-x64.zip` asset is for older clients using the built-in updater. The screenshots show the 0.9.58 interface with sample players, messages and results.
@@ -261,7 +261,7 @@ The client checks public GitHub Releases at startup. You can still open the clie
 
 ## Source materials
 
-GitHub’s automatic **Source code** downloads contain the repository files. The Windows package for this guide is `SF3-Next-0.9.61-windows-x64.zip`.
+The [desktop client source](client) is on the **main** branch under the [MIT license](LICENSE). See [Build the Windows client](docs/BUILD.md) for the launcher, WPF interface and build instructions. The build uses the matching Windows ZIP for resources and companion programs. The v0.9.61 tag predates the client source publication.
 
 - **Fresh install** — Find the corresponding FBNeo, GGPO and network source materials in `licenses/SF3-Sources.zip` inside the portable package.
 - **After an in-app update** — The archive on disk may belong to your previous version. Open **Settings**, find the licenses and sources panel and export the archive embedded in your running client.

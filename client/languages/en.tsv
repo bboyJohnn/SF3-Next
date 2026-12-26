@@ -1,0 +1,1187 @@
+Главная	Home
+Поиск матча	Matchmaking
+Лобби	Lobby
+Тренировка	Training
+Рейтинг	Rankings
+Реплеи	Replays
+Друзья	Friends
+Настройки	Settings
+Мой профиль	My profile
+Не в сети	Offline
+Свернуть	Minimize
+Развернуть	Maximize
+Закрыть	Close
+Открыть галерею	Open gallery
+Код комнаты	Room code
+Код комнаты из 8 символов	8-character room code
+Вставить код	Paste code
+Создать комнату	Create room
+Войти по коду	Join by code
+Играть офлайн	Play offline
+Скопировать код	Copy code
+Отменить	Cancel
+Задержка ввода GGPO	GGPO input delay
+Задержка в кадрах	Delay in frames
+Фоновая музыка	Background music
+Включить или выключить музыку	Toggle music
+Громкость музыки	Music volume
+Выбрать папку	Choose folder
+Галерея	Gallery
+Задержка применяется со следующего матча. При запуске игры музыка ставится на паузу.	Delay takes effect next match. Music pauses when the game starts.
+Готово	Done
+3rd Strike    /    Рейтинговый бой    /    1 на 1	3rd Strike    /    Ranked match    /    1v1
+Сейчас играют	Playing now
+Ищут соперника	In queue
+Ваш Elo	Your Elo
+Elo соперника	Opponent Elo
+Пинг между вами	Peer ping
+Подключаемся…	Connecting…
+Найти матч	Find match
+Начать тренировку	Start training
+Обновить список реплеев	Refresh replay list
+Победы	Wins
+Поражения	Losses
+% побед	Win %
+Ранги по Elo	Elo ranks
+Моя статистика	My stats
+Победитель	Winner
+Записан	Recorded
+Длительность	Duration
+Смотреть реплей	Watch replay
+Остановить просмотр	Stop watching
+3RD STRIKE    /    АЛЬФА	3RD STRIKE    /    ALPHA
+Добро пожаловать в SF3 Next!	Welcome to SF3 Next!
+Предыдущий баннер	Previous banner
+Следующий баннер	Next banner
+＋  Создать комнату	＋  Create room
+Скопировать код приглашения	Copy invite code
+Выйти из комнаты	Leave room
+Открытые комнаты	Public rooms
+Игровые столы	Tables
+Подключение…	Connecting…
+Пока нет подходящих столов	No matching tables yet
+Общий чат	Global chat
+Чат пока пуст. Поздоровайтесь первым!	No messages yet. Be the first to say hi!
+Сообщение в общий чат	Global chat message
+Написать в общий чат	Message global chat
+Смайлики	Emoji
+Отправить сообщение (Enter)	Send message (Enter)
+Чат комнаты	Room chat
+Только для участников	Members only
+Здесь видят сообщения только участники комнаты.	Only room members can see these messages.
+Сообщение в чат комнаты	Room chat message
+Написать в чат комнаты	Message room chat
+Игроки онлайн	Online players
+Показать только свободных игроков	Show only available players
+Поиск игрока	Player search
+Найти игрока	Find player
+Сбросить поиск	Clear search
+Игрок не найден	Player not found
+Принять вызов	Accept challenge
+После окончания боя клиент предложит реванш. Для старта нужно согласие обоих.	Request a rematch after each game. Both players must agree to start.
+Реванш	Rematch
+Отклонить	Decline
+Завершить просмотр	Stop watching
+Название комнаты	Room name
+Кто может войти	Who can join
+Открытая	Public
+Закрытая	Private
+Столы	Tables
+Уменьшить число столов	Remove a table
+Увеличить число столов	Add a table
+Администратор	Host
+Введите код из восьми символов, который прислал участник комнаты.	Enter the eight-character code sent by a room member.
+Передать права администратора	Transfer host
+Исключить из комнаты	Kick from room
+Отмена	Cancel
+Создать	Create
+Имя в лобби	Lobby name
+От 2 до 20 букв или цифр. Можно добавить дефис или подчёркивание.	2 to 20 letters or numbers. Hyphens and underscores are allowed.
+Имя игрока	Player name
+Сохранить	Save
+FBNeo и ROM найдены. Профилей на ПК —	FBNeo and ROMs found. Local profiles —
+.\nP2P с резервным маршрутом через Relay.	.\nP2P with Relay fallback.
+Сначала ответьте на вызов.	Respond to the challenge first.
+Введите 8 латинских букв или цифр.	Enter 8 letters (A–Z) or digits.
+FBNEO    /    ЭМУЛЯТОР	FBNEO    /    EMULATOR
+FBNEO    /    ТРЕНИРОВКА	FBNEO    /    TRAINING
+FBNEO    /    ОФЛАЙН	FBNEO    /    OFFLINE
+ИГРОК 1    /    ХОСТ	PLAYER 1    /    HOST
+ИГРОК 2    /    ГОСТЬ	PLAYER 2    /    GUEST
+Ошибка запуска. Проверьте права на папку игры.	Could not launch. Check game folder permissions.
+Код скопирован	Code copied
+Завершить игру	End game
+Закрыть комнату	Close room
+Завершение…	Closing…
+Игра запущена	Game running
+Ждём соперника	Waiting for opponent
+Дождитесь закрытия окна FBNeo и сетевой сессии.	Wait for FBNeo and the network session to close.
+F2  Выбор за второго игрока     ·     F3  Сброс боя\nF4  Выбор бойцов     ·     F5  Управление	F2  Select for player 2     ·     F3  Reset match\nF4  Character select     ·     F5  Controls
+Игра открыта в отдельном окне FBNeo. Закройте его, чтобы вернуться в зал.	The game is running in a separate FBNeo window. Close it to return to the lobby.
+Передайте код второму игроку. Как только он войдёт, игра запустится у обоих.	Share the code with the other player. The game starts for both of you when they join.
+Устанавливаем соединение с сервером комнат.	Connecting to the room server.
+Код действует ещё	Code expires in
+Локальный режим	Local mode
+Ошибка при обмене данными с FBNeo или sf3-net.	Could not communicate with FBNeo or sf3-net.
+В буфере обмена нет кода из 8 символов.	No 8-character code on the clipboard.
+Буфер обмена занят. Попробуйте ещё раз.	Clipboard busy. Try again.
+Повторить копирование	Copy again
+Игра завершена.	Game ended.
+Комната закрыта.	Room closed.
+Нужен код из 8 латинских букв или цифр.	Enter 8 letters (A–Z) or digits.
+Код из первого окна. Нажмите «Войти по коду».	Code from the first window. Click “Join by code”.
+Окно гостя закрыто	Guest window closed
+ПРОБА	TEST
+Не удалось открыть SF3 Next.\n	Could not open SF3 Next.\n
+Рейтинг игроков	Player rankings
+Место	Place
+Игрок	Player
+Игроки	Players
+Время	Time
+Нет связи с лобби	Lobby disconnected
+Общий зачёт	Live standings
+·   Игроков	·   Players
+Рейтинговых боёв пока нет	No ranked matches yet
+Нет связи с сервером	Server unavailable
+Первая завершённая игра через «Поиск матча» добавит обоих соперников в таблицу.	Complete a game through Matchmaking to add both players to the leaderboard.
+После подключения таблица обновится автоматически.	The leaderboard will refresh when you connect.
+(вы)	(you)
+, ранг	, rank
+Elo, побед	Elo, wins
+, поражений	, losses
+до	up to
+от	from
+Ранг	Rank
+Высший ранг	Top rank
+До ранга	Next rank
+Elo меняют только бои через «Поиск матча». У лобби своя статистика в профиле.	Only matchmaking affects Elo. Lobby stats are separate in your profile.
+Как считается рейтинг	How rankings work
+Все игроки начинают с 1500 Elo. Победа приносит очки, поражение их отнимает. Чем сильнее соперник, тем больше очков за победу.	Everyone starts at 1500 Elo. Win to gain points, lose to drop points. Beating a stronger opponent earns more points.
+Статистика игрока	Player stats
+Без места	Unranked
+Просмотр в FBNeo	Watch in FBNeo
+Записи хранятся на этом ПК. Для просмотра нужны игровые файлы. Подключение к серверу не требуется.	Replays are stored on this PC. Watching requires the game files and works offline.
+Бой	Game
+против	vs.
+, бой	, game
+Не удалось прочитать записи	Could not read replays
+Здесь пока нет реплеев	No replays yet
+Проверьте доступ к папке с реплеями и обновите список.	Check replay folder permissions and refresh the list.
+Завершите бой через поиск матча или за столом в лобби. Его запись появится здесь.	Finish a game through matchmaking or at a lobby table. Its replay will appear here.
+Не все записи удалось прочитать.	Some replays could not be read.
+Сначала выйдите из игры, очереди или просмотра.	Leave the game, queue or spectator mode first.
+Загружаем реплей…	Loading replay…
+Запись уже удалена из архива.	This replay was removed from the archive.
+Реплей недоступен. Повторите попытку.	Replay unavailable. Try again.
+Улыбка	Smile
+Улыбка с каплей пота	Grinning with sweat
+Слёзы радости	Tears of joy
+Хохот	Rolling on the floor laughing
+Подмигивание	Wink
+Круто	Cool
+Восторг	Excited
+Удивление	Surprised
+Грусть	Sad
+Злость	Angry
+Раздумье	Thinking
+Вверх ногами	Upside down
+Нравится	Thumbs up
+Не нравится	Thumbs down
+Аплодисменты	Clapping
+Сила	Flex
+Кулак	Fist
+Победа	Victory
+Огонь	Fire
+Молния	Lightning
+Кубок	Trophy
+Геймпад	Gamepad
+Сердце	Heart
+Звезда	Star
+Вставить смайлик «	Insert emoji «
+В сообщении нет места для смайлика.	No space left in the message for an emoji.
+Привет ❤\uFE0F👊! 👍🏽 ❤\uFE0E ❤️‍🔥 🚀	Hello ❤\uFE0F👊! 👍🏽 ❤\uFE0E ❤️‍🔥 🚀
+Привет ! 👍🏽 ❤\uFE0E ❤️‍🔥 🚀	Hello ! 👍🏽 ❤\uFE0E ❤️‍🔥 🚀
+Выкл.|Вкл.	Off|On
+Видео	Video
+Звук	Audio
+Эмуляция	Emulation
+Интерфейс	Interface
+Видеодрайвер	Video driver
+Для встроенных пресетов используется Direct3D 11.	Built-in presets use Direct3D 11.
+Масштаб окна	Window scale
+Множитель размера изображения в окне FBNeo.	Image size multiplier in the FBNeo window.
+Авто|1×|2×|3×|4×	Auto|1×|2×|3×|4×
+Пропорции	Aspect ratio
+4:3 для экрана автомата или исходные пропорции пикселей.	4:3 arcade display or native pixel aspect ratio.
+Экран 4:3|Пиксели 384×224|Растянуть	Screen 4:3|Pixels 384×224|Stretch
+Целый масштаб	Integer scaling
+Вписать изображение без дробного увеличения.	Fit the image using whole-number scale factors.
+Фильтр SoftFX	SoftFX filter
+Встроенная обработка пикселей до вывода на экран.	Process pixels before displaying the image.
+Без фильтра|CRT 2×2|CRT 3×3|CRT 4×4	No filter|CRT 2×2|CRT 3×3|CRT 4×4
+Сглаживание	Smoothing
+Линейная фильтрация при масштабировании.	Linear filtering when scaling.
+Точечное|Линейное	Point|Linear
+Шлейф движения	Motion blur
+Смешивать последовательные кадры.	Blend consecutive frames.
+Вертикальная синхронизация	Vertical sync
+Уменьшает разрывы изображения, может увеличить задержку.	Reduces screen tearing but may add input lag.
+Переменная частота	Variable refresh rate
+Требуются поддержка VRR монитором и Direct3D 11.	Requires a VRR display and Direct3D 11.
+Полный экран	Fullscreen
+Режим вывода после перехода на полный экран.	Display mode when switching to fullscreen.
+Эксклюзивный|Окно без рамки	Exclusive|Borderless window
+Тройная буферизация	Triple buffering
+Работает в полноэкранном режиме.	Works in fullscreen mode.
+Звуковой драйвер	Audio driver
+Смените драйвер при щелчках или пропадании звука.	Try another driver if you hear clicks or dropouts.
+Громкость игры	Game volume
+Громкость эмулятора, независимо от музыки клиента.	Emulator volume, independent of client music.
+Частота звука	Sample rate
+Частота вывода для каждого из трёх драйверов.	Audio output rate for all three drivers.
+44 100 Гц|48 000 Гц	44 100 Hz|48 000 Hz
+Звуковой буфер	Audio buffer
+Число сегментов. При треске увеличьте буфер.	Number of segments. Increase if audio crackles.
+Усиление баса	Bass boost
+Фильтр низких частот для всех аудиодрайверов.	Low-pass filter for all audio drivers.
+Реверберация	Reverb
+Эффект отражений для XAudio2.	Room reflections for XAudio2.
+Интерполяция PCM	PCM interpolation
+Используется звуковыми чипами с поддержкой интерполяции.	Used by sound chips that support interpolation.
+Выкл.|Линейная|Кубическая	Off|Linear|Cubic
+Запуск во весь экран	Start fullscreen
+Только обычная офлайн-игра. Тренировка и сеть стартуют в окне.	Offline play only. Training and online games start in a window.
+Пауза вне фокуса	Pause on focus loss
+При переключении окна в обычной офлайн-игре.	Pause when switching windows during offline play.
+Опережение ввода	Run-ahead
+Только обычная офлайн-игра. Повышает нагрузку.	Offline play only. Increases CPU usage.
+Перемотка назад	Rewind
+Записывать состояния только в обычной офлайн-игре.	Record states during offline play only.
+Память перемотки	Rewind memory
+Лимит памяти для сохранённых состояний офлайн.	Memory limit for saved offline states.
+128 МБ|256 МБ|512 МБ|768 МБ|1 ГБ	128 MB|256 MB|512 MB|768 MB|1 GB
+Рисовать каждый кадр	Draw every frame
+Отключить пропуск отрисовки в обычной офлайн-игре.	Disable frame skipping during offline play.
+Точный таймер	Precision timer
+Таймер высокого разрешения в обычной офлайн-игре.	Use a high-resolution timer during offline play.
+Частота 60 Гц	60 Hz refresh rate
+Принудительные 60 Гц только в обычной офлайн-игре.	Force 60 Hz during offline play only.
+Драйвер управления	Input driver
+Выберите способ чтения геймпадов.	Choose how to read gamepad input.
+Вибрация	Vibration
+Для совместимых геймпадов и игр.	For supported gamepads and games.
+Индикаторы FBNeo	FBNeo indicators
+Показывать состояние эмулятора поверх игры.	Show emulator status over the game.
+Время кадра	Frame time
+Добавить миллисекунды к показаниям счётчика FPS.	Show milliseconds alongside FPS.
+Неблокирующее меню	Non-blocking menu
+Не останавливать обычную игру при открытии меню.	Keep the game running when opening the menu.
+Сохранять Num Lock	Keep Num Lock
+Оставлять состояние Num Lock при запуске FBNeo.	Preserve Num Lock state when launching FBNeo.
+Автовыбор монитора	Auto-select monitor
+Автоматическое определение экрана для вывода.	Detect the output display automatically.
+Вверх	Up
+Вниз	Down
+Влево	Left
+Вправо	Right
+ось	axis
+Пробел	Space
+Ожидался файл настроек.	Expected a settings file.
+Недопустимый файл настроек FBNeo.	Invalid FBNeo settings file.
+Для настроек эмулятора нужна обычная папка.	Emulator settings require a regular folder.
+Параметры предпросмотра доступны только в памяти.	Preview settings are stored in memory only.
+Для запуска завершите матч, поиск или просмотр и выйдите из комнаты.	End your match, search or viewing session and leave the room before launching.
+Управление	Controls
+Клиент	Client
+Открыть эмулятор	Open emulator
+Сохранить параметры FBNeo и запустить эмулятор отдельно	Save FBNeo settings and launch the emulator separately
+Сохранить FBNeo	Save FBNeo
+Сохранить настройки эмулятора	Save emulator settings
+Загрузить сохранённые настройки FBNeo	Load saved FBNeo settings
+Отменить изменения	Undo changes
+Сбросить FBNeo	Reset FBNeo
+Вернуть исходные параметры эмулятора и клавиш. Нажмите «Сохранить», чтобы применить.	Restore default emulator settings and keys. Click “Save” to apply.
+Сбросить настройки FBNeo	Reset FBNeo settings
+Подсказки ·	Tips ·
+Пресеты графики	Graphics presets
+Меняют только видео. Настройки звука и клавиш сохранятся.	Only video changes. Sound and key settings stay the same.
+Аркада	Arcade
+Низкая задержка	Low latency
+ЭЛТ	CRT
+D3D11 · точечный фильтр · экран 4:3	D3D11 · point filtering · 4:3 screen
+Без VSync · VRR при поддержке	VSync off · VRR if supported
+Фильтр CRT 3×3	CRT 3×3 filter
+Звук в игре	Game audio
+Режимы работы	Modes
+Окно FBNeo	FBNeo window
+В клиенте SF3 Next	In SF3 Next
+Звук FBNeo	FBNeo audio
+Эти параметры относятся к звуку самой игры. Изменения вступят в силу при следующем запуске.	These settings control game audio and take effect on the next launch.
+Во время боя музыка клиента ставится на паузу. Выбор папки и громкость находятся во вкладке «Клиент».	Client music pauses during games. Change the music folder and volume on the Client tab.
+Настроить музыку	Music settings
+Только офлайн	Offline only
+Эти параметры действуют в обычной локальной игре. В тренировке и сетевом матче они не применяются.	These settings apply to regular offline play. Training and online matches are unaffected.
+Сетевой матч	Online match
+Задержка ввода GGPO задаётся отдельно. Её можно изменить до начала следующего матча.	Set GGPO input delay separately before your next match.
+Задержка GGPO	GGPO delay
+Настройки FBNeo	FBNeo settings
+Чтобы проверить изменения, откройте эмулятор кнопкой в правом верхнем углу.	To test changes, open the emulator with the button at the top right.
+Для настройки кнопок обоих игроков перейдите к раскладкам клавиатуры и геймпадов.	Go to the keyboard and gamepad layouts to set up controls for both players.
+Настроить управление	Set up controls
+Задержка ввода	Input delay
+Выберите, на сколько кадров откладывать локальный ввод в сетевой игре.	Choose how many frames to delay local inputs in online games.
+Музыка	Music
+Здесь меняется громкость фоновой музыки. Звуковые эффекты игры настраиваются отдельно.	Adjust background music volume here. Game sound effects have separate controls.
+Перейти к звуку игры	Go to game audio
+Настройки клиента	Client settings
+Назначение кнопок	Button mapping
+Клавиатура	Keyboard
+Нажмите кнопку в таблице, затем нужную клавишу. Delete снимает назначение, Esc отменяет ввод.	Click a button in the table, then press a key. Delete clears the binding, Esc cancels.
+Выберите устройство над столбцом игрока. Для точной настройки подключите геймпад и нажмите F5 в FBNeo.	Choose a device above each player column. For fine-tuning, connect your gamepad and press F5 in FBNeo.
+P1   Онлайн и офлайн	P1   Online and offline
+В сетевом матче используйте кнопки P1, даже если играете справа.	Always use P1 controls online, even when playing on the right.
+P2   Локальная игра	P2   Local play
+Второй игрок на этом ПК или манекен в режиме тренировки.	Second player on this PC or training dummy.
+Лёгкий удар рукой	Light punch
+Средний удар рукой	Medium punch
+Сильный удар рукой	Heavy punch
+Лёгкий удар ногой	Light kick
+Средний удар ногой	Medium kick
+Сильный удар ногой	Heavy kick
+Старт	Start
+Монета	Coin
+Раскладка	Layout
+Своя раскладка	Custom layout
+Геймпад 1   ·   Стик	Gamepad 1   ·   Stick
+Геймпад 2   ·   Стик	Gamepad 2   ·   Stick
+Геймпад 1   ·   Крестовина	Gamepad 1   ·   D-pad
+Геймпад 2   ·   Крестовина	Gamepad 2   ·   D-pad
+Раскладка P	Layout P
+Нажмите клавишу	Press a key
+Delete — снять назначение, Esc — отменить.	Delete — clear binding, Esc — cancel.
+Клавиша недоступна. Выберите другую или нажмите Esc.	Key unavailable. Choose another or press Esc.
+Клавиша уже назначена на P	Key already bound to P
+. Выберите другую.	. Choose another.
+В управлении есть повторы. Выберите разные кнопки для P1 и P2.	Duplicate bindings. Use different buttons for P1 and P2.
+Сохраните изменения перед следующим запуском игры.	Save changes before launching the game again.
+Настройки FBNeo общие для всех профилей на этом ПК.	All profiles on this PC share FBNeo settings.
+Не удалось прочитать параметры эмулятора. Проверьте доступ к файлу.	Could not read emulator settings. Check file permissions.
+Сохранено. Параметры FBNeo применятся при следующем запуске.	Saved. FBNeo settings take effect on next launch.
+Не удалось сохранить параметры FBNeo. Проверьте доступ к папке.	Could not save FBNeo settings. Check folder permissions.
+Смайлики в общем чате	Global chat emoji
+Смайлики в чате комнаты	Room chat emoji
+Выберите сторону за столом	Choose your side at the table
+Потренируйте защиту	Practice defense
+Это альфа-версия. Расскажите в чате, если что-то не работает.	This is an alpha build. Let us know in chat if something goes wrong.
+В «Лобби» можно создать комнату, сесть слева или справа и нажать «Готов».	In the lobby, create a room, sit on either side and click “Ready”.
+Настройте манекен, запишите серию ударов и повторите её в тренировке.	Set up the dummy, record a combo and play it back in training.
+Игрок_1	Player_1
+Привет! Кто сыграет до трёх побед? 👊	Hey! Anyone up for first to three? 👊
+Игрок_2	Player_2
+Я в деле! 👍	Count me in! 👍
+Предпросмотр  ·  2 игрока	Preview  ·  2 players
+Предпросмотр	Preview
+Отличный бой! 😀 Ещё один? 👊	Great game! 😀 One more? 👊
+Отличный бой! 🔥 Ещё один? 👊	Great game! 🔥 One more? 👊
+Клуб 3rd Strike	3rd Strike Club
+Второй стол, я слева. 👊	Table two, I’m on the left. 👊
+Договорились! 🔥	Deal! 🔥
+Показать всех игроков	Show all players
+Выйдите из комнаты и завершите поиск или просмотр перед тренировкой.	Leave the room and stop searching or watching before training.
+Начать тренировку с этими параметрами	Start training with these settings
+Проверьте длину и символы имени.	Check name length and characters.
+Нет свободного профиля	No free profile
+Зритель_9	Viewer_9
+Заявки и непрочитанные сообщения ·	Requests and unread messages ·
+Друзья и личные сообщения	Friends and direct messages
+Локальный сеанс	Local session
+Название комнаты должно содержать от 1 до 32 символов.	Room names must be 1 to 32 characters long.
+Комната закрылась или указан неверный код.	Room closed or invalid code.
+Сначала войдите в комнату.	Join a room first.
+Сначала выйдите из текущей комнаты.	Leave your current room first.
+Администратор исключил вас из этой комнаты.	The host kicked you from this room.
+Управлять комнатой может только администратор.	Only the host can manage the room.
+Участник уже покинул комнату.	This player has already left the room.
+Место уже занято. Выберите другое.	Seat taken. Choose another.
+За две минуты соперник не нашёлся. Можно запустить поиск снова.	No opponent found in two minutes. You can search again.
+Уберите длинный ряд одинаковых символов или подождите 8 секунд.	Remove repeated characters or wait 8 seconds.
+Администратор исключил вас из комнаты.	The host kicked you from the room.
+Теперь вы администратор комнаты.	You are now the room host.
+Проверьте данные и повторите попытку.	Check the details and try again.
+Для игры нужна одинаковая версия SF3 Next.	Both players need the same version of SF3 Next.
+Ждём подтверждения результата от обоих игроков.	Waiting for both players to confirm the result.
+Игроки сообщили разные результаты. Бой не засчитан.	Players reported different results. Match not counted.
+Этот бой уже завершён.	This match has already ended.
+Этот профиль доступен только для просмотра.	This profile can only watch matches.
+Трансляция ещё не началась или бой завершён.	Stream has not started yet or match has ended.
+Трансляция изменилась.	Stream changed.
+Нет свободного стола. Встаньте в очередь.	No free tables. Join the queue.
+Стол недоступен.	Table unavailable.
+Сначала займите место.	Take a seat first.
+Соперник отклонил вызов.	Opponent declined the challenge.
+Соперник отозвал вызов.	Opponent withdrew the challenge.
+Время приглашения истекло.	Invite expired.
+Соперник покинул лобби.	Opponent left the lobby.
+Матч завершён.	Match ended.
+Это имя уже занято.	Name already taken.
+Используйте буквы, цифры, дефис или подчёркивание.	Use letters, numbers, hyphens or underscores.
+Проверьте сообщение. Максимум 240 символов.	Check your message. Maximum 240 characters.
+Игрок уже занят.	Player busy.
+Профиль занят. Повторный вход через несколько секунд.	Profile busy. Retrying in a few seconds.
+Игрок уже вышел.	Player already left.
+Этот вызов уже закрыт.	Challenge no longer active.
+Не удалось связать игроков. Повторите вызов.	Could not connect players. Challenge again.
+Подождите секунду и попробуйте ещё раз.	Wait a second and try again.
+Проверьте допуск профиля на сервер.	Check server access for this profile.
+Проверьте время Windows.	Check your Windows clock.
+Восстанавливаем подключение…	Restoring connection…
+Нет связи с лобби. Пробуем подключиться снова…	Lobby disconnected. Reconnecting…
+Переподключение…	Reconnecting…
+Восстанавливаем связь…	Reconnecting…
+Имя сохранено до выхода.	Name saved for this session.
+В сети   ·   Зритель	Online   ·   Spectator
+В сети   ·   Профиль	Online   ·   Profile
+Этот мастер пока не передаёт выбранный аватар.	This server does not yet support custom avatars.
+Не удалось изменить имя. Повторите попытку.	Could not change name. Try again.
+Не удалось обновить лобби. Повторяем подключение…	Could not refresh the lobby. Reconnecting…
+Соперник покинул матч.	Opponent left the match.
+Сессия на столе сменилась.	Table session changed.
+Вызов от	Challenge from
+В поиске	Searching
+Занят	Busy
+Зритель	Spectator
+Смотрит бой	Watching
+За столом	Seated
+В очереди	Queued
+Вызов	Challenge
+В матче	In match
+В сети	Online
+В комнате	In room
+·   Ранг	·   Rank
+·   Зритель	·   Spectator
+Профиль	Profile
+Передать права или исключить игрока	Transfer host or kick player
+Вызвать	Challenge
+на бой	to a match
+Начинаем реванш…	Starting rematch…
+Реванш после боя	Rematch after game
+Подтверждаем итог…	Confirming result…
+Отозвать  ·	Withdraw  ·
+с	s
+Принять реванш  ·	Accept rematch  ·
+Предложить реванш	Offer rematch
+Вызов на бой	Match challenge
+Вызов отправлен	Challenge sent
+Рейтинговый бой	Ranked match
+Бой в лобби	Lobby match
+Подготовка матча	Preparing match
+·  Стол	·  Table
+/  Бой	/  Game
+Ответьте за	Respond within
+Ожидаем ответ ·	Waiting for reply ·
+Подключаем игроков…	Connecting players…
+Результаты не совпали	Results do not match
+Соперник предлагает реванш	Opponent offers a rematch
+Ждём согласия соперника…	Waiting for opponent to accept…
+Победа P	Winner P
+Лобби · без рейтинга	Lobby · unranked
+Отозвать вызов	Withdraw challenge
+мс	ms
+Обновляем…	Updating…
+Отменить поиск	Cancel search
+Рейтинговый матч	Ranked match
+Каждые 20 секунд расширяем диапазон Elo и пинга. Бой начнётся, когда оба игрока примут матч.	The Elo and ping ranges expand every 20 seconds. The match starts when both players accept.
+Поиск недоступен	Search unavailable
+Для поиска нужен мастер 0.9.6.	Matchmaking requires server 0.9.6.
+Ждём данные об игроках от сервера.	Waiting for player data from server.
+Проверяем пинг	Checking ping
+Ищем соперника	Finding opponent
+Измеряем связь между игроками перед боем.	Measuring connection quality before the match.
+Нет ответа от соперника. Поиск продолжается.	Opponent did not respond. Still searching.
+Последний замер —	Last ping —
+мс. Поиск продолжается.	ms. Still searching.
+Можно перейти в общий чат.	You can go to global chat.
+Следующее расширение через	Next expansion in
+с.	s.
+Достигнут максимальный диапазон.	Maximum range reached.
+Профиль зрителя	Spectator profile
+Для участия в матче войдите с игрового профиля.	Sign in with a player profile to play.
+Соперник найден	Opponent found
+Соперник —	Opponent —
+. Пинг измерен перед запуском. Каждый завершённый бой серии влияет на Elo.	. Ping was measured before launch. Every completed game in the set affects Elo.
+Вы в комнате	In a room
+Для поиска выйдите из комнаты во вкладке «Лобби».	Leave the room on the Lobby tab to start searching.
+Матч идёт	Match in progress
+Вы заняты	You’re busy
+Завершите текущую игру, просмотр или вызов в «Лобби».	End your game, viewing session or challenge in the lobby.
+Постер  ·  Online Edition	Poster  ·  Online Edition
+Выбор бойцов  ·  Аркадная версия	Character select  ·  Arcade
+Oro и Q  ·  Аркадная версия	Oro and Q  ·  Arcade
+Makoto и Dudley  ·  Аркадная версия	Makoto and Dudley  ·  Arcade
+Логотип  ·  Online Edition	Logo  ·  Online Edition
+Постер  ·  PlayStation Network	Poster  ·  PlayStation Network
+·  Портрет	·  Portrait
+·  Посмотреть	·  View
+Галерея игры	Game gallery
+Открыть крупнее	Enlarge
+Не удалось прочитать папку. Выберите другую.	Could not read folder. Choose another.
+Музыка недоступна	Music unavailable
+Ошибка чтения MP3	MP3 read error
+Настройки не сохранены.	Settings not saved.
+Нет доступа к настройкам.	Cannot access settings.
+Музыка для SF3 Next	Music for SF3 Next
+Музыка в первом окне	Music in first window
+кадр	frame
+кадров	frames
+кадра	frames
+Карточка игрока	Player card
+Закрыть карточку (Esc)	Close card (Esc)
+Написать	Message
+В друзья	Add friend
+История боёв	Match history
+Местное время	Local time
+Соперник	Opponent
+Режим	Mode
+В серии	In set
+Результат	Result
+Реплей	Replay
+Назад	Back
+Далее	Next
+Предыдущая страница (←)	Previous page (←)
+Следующая страница (→)	Next page (→)
+Повторить	Retry
+Заявка в друзья	Friend request
+Заявка отправлена	Request sent
+В друзьях	Friends
+Elo меняется только в поиске матча	Only matchmaking affects Elo
+Страница	Page
+Загружаем историю боёв…	Loading match history…
+Этот сервер пока не поддерживает историю боёв.	This server does not yet support match history.
+Не удалось загрузить историю боёв.	Could not load match history.
+Архив	Archive
+Старый бой без отметки режима. Он сохранён отдельно от новой статистики.	Older match with no mode recorded. Kept separate from current stats.
+Поражение	Loss
+Смотреть	Watch
+Скачать запись в «Реплеи» и открыть в FBNeo	Download to Replays and open in FBNeo
+На сервере нет записи	No replay on server
+Пока нет завершённых боёв.	No completed matches yet.
+Больше боёв нет.	No more matches.
+Только бои через «Поиск матча» меняют Elo.	Only matchmaking affects Elo.
+Комнаты и вызовы игроков не влияют на рейтинг.	Rooms and direct challenges do not affect rank.
+Статистика недоступна	Stats unavailable
+Аватар закрыт	Avatar locked
+Нет изображения	No image
+Выбран	Selected
+Нажмите, чтобы выбрать	Click to select
+\nВсего побед за бойца:	\nTotal wins with this fighter:
+Стандартный	Default
+Открыто	Unlocked
+из	of
+Прогресс недоступен	Progress unavailable
+Аватар недоступен. Выберите открытый или оставьте стандартный.	Avatar unavailable. Choose an unlocked one or keep the default.
+Нет свободного локального профиля.	No free local profile.
+Изменить имя можно, когда вы свободны в лобби.	You can change your name when you’re free in the lobby.
+Зритель не участвует в рейтинге.	Spectators are unranked.
+Статистика доступна при подключении к лобби.	Connect to the lobby to view stats.
+Сбросить аватар	Reset avatar
+Аватар в лобби	Lobby avatar
+Наберите	Earn
+побед за бойца. Победы в рейтинге и лобби суммируются.	wins with a fighter. Ranked and lobby wins both count.
+Ваш ник, аватар и выбранную страну видят все в лобби.	Everyone in the lobby can see your name, avatar and chosen country.
+Имя от 2 до 20 символов. Допустимы буквы, цифры, дефис и подчёркивание.	Use 2 to 20 letters, numbers, hyphens or underscores.
+Проверяем имя в лобби…	Checking lobby name…
+Не удалось записать настройки профиля. Проверьте доступ к локальной папке.	Could not save profile settings. Check local folder permissions.
+Игрок_	Player_
+Предпросмотр  ·  10 игроков	Preview  ·  10 players
+До ранга C — 1000 Elo	Next rank C — 1000 Elo
+До ранга S — 1 Elo	Next rank S — 1 Elo
+Сначала завершите текущую игру или тренировку.	End the current game or training session first.
+Завершите поиск, выйдите из комнаты или остановите просмотр.	Cancel your search, leave the room or stop watching.
+·   Бой	·   Game
+Не удалось открыть запись. Проверьте файл, сборку FBNeo и ROM.	Could not open replay. Check the file, FBNeo build and ROM.
+Просмотр остановлен.	Playback stopped.
+Таймаут проверки реплея.	Replay check timed out.
+Ошибка воспроизведения.	Playback error.
+Воспроизведение завершено.	Playback complete.
+Игрок_с_длинным_именем	Player_with_long_name
+Второй_длинный_никнейм	Second_long_nickname
+Реванш   ·   Бой	Rematch   ·   Game
+Победа   ·	Winner   ·
+Не удалось сохранить реплей на диске.	Could not save replay to disk.
+Не удалось передать согласие в FBNeo.	Could not send rematch confirmation to FBNeo.
+Открыт портрет   ·	Portrait unlocked   ·
+Не найден	Missing
+. Проверьте папку игры.	. Check the game folder.
+Рядом с клиентом нужен sf3-net.exe.	Place sf3-net.exe next to the client.
+Нет сертификата server\relay\ca.der.	Missing certificate server\relay\ca.der.
+. Офлайн доступен без ключа.	. Offline play works without a key.
+Этот профиль занят в другом окне.	This profile is in use in another window.
+Сетевой процесс не запущен.	Network process did not start.
+Слишком длинный путь к игре.	Game path too long.
+Для профиля нужна обычная папка.	Profile requires a regular folder.
+Неверная папка профиля.	Invalid profile folder.
+Недопустимый файл настроек тренировки.	Invalid training settings file.
+Ошибка запуска FBNeo.	Could not start FBNeo.
+Проверьте код. Комната закрыта или прошло две минуты.	Check the code. The room closed or two minutes elapsed.
+Время ожидания истекло. Создайте комнату снова.	Timed out. Create the room again.
+В комнате уже два игрока.	Room already has two players.
+Профиль занят. Попробуйте снова через две минуты.	Profile busy. Try again in two minutes.
+Слишком много попыток. Попробуйте позже.	Too many attempts. Try again later.
+Нет связи. Проверьте интернет и доступ к серверу комнат.	Disconnected. Check your internet connection and room server access.
+Поиск пути	Finding route
+·  <1 мс	·  <1 ms
+·  Дублирование	·  Duplication
+Сервер вернул неверный код.	Server returned an invalid code.
+FBNeo закрылся с кодом	FBNeo exited with code
+Соединение закрыто.	Connection closed.
+Время подключения истекло.	Connection timed out.
+Друзья и сообщения	Friends and messages
+Закрыть (Esc)	Close (Esc)
+Найти собеседника	Find a contact
+Поиск по имени	Search by name
+Выберите собеседника	Choose a contact
+Откройте диалог из списка слева или из карточки игрока.	Open a conversation from the list on the left or a player card.
+Отправить	Send
+Отправить личное сообщение (Enter)	Send direct message (Enter)
+Смайлики в личном сообщении	Direct message emoji
+Личное сообщение	Direct message
+Загрузить предыдущие	Load earlier
+К новым  ↓	Latest  ↓
+Контакт недоступен.	Contact unavailable.
+Заявки в друзья	Friend requests
+Отправленные заявки	Sent requests
+Переписка	Conversations
+Другие игроки в сети	Others online
+, непрочитанных	, unread
+Принять	Accept
+Лобби недоступно	Lobby unavailable
+Подключаемся к лобби…	Connecting to lobby…
+Сервер не поддерживает переписку	Server does not support messaging
+Игроки не найдены	No players found
+В зале пока никого нет	Lobby is empty
+Отменить заявку	Cancel request
+Оставить	Keep
+Да, удалить	Yes, remove
+Удалить из друзей	Remove friend
+Добавить в друзья	Add friend
+Друзей в сети	Friends online
+·   В друзьях	·   Friends
+·   Входящая заявка	·   Incoming request
+·   Заявка отправлена	·   Request sent
+Повторить загрузку	Retry download
+Не удалось загрузить переписку.	Could not load conversation.
+Загружаем переписку…	Loading conversation…
+В этом диалоге пока нет сообщений.	No messages yet.
+Вне сети можно писать только друзьям	Only friends can receive messages offline
+Личное сообщение для	Direct message to
+Подождите немного и повторите попытку.	Wait a moment and try again.
+Игрок вне сети. Написать можно только другу.	Player offline. Only friends can message them.
+Введите от 1 до 240 печатных символов.	Enter 1 to 240 printable characters.
+Статус заявки уже изменился. Проверьте список.	Request status changed. Check the list.
+Контакт больше недоступен.	Contact no longer available.
+Друзья и сообщения временно недоступны.	Friends and messages are temporarily unavailable.
+Сервер не поддерживает эту операцию.	Server does not support this action.
+Нет связи с лобби. Попробуйте ещё раз.	Lobby disconnected. Try again.
+Не удалось выполнить действие. Повторите попытку.	Action failed. Try again.
+Вы    ·	You    ·
+Код комнаты скопирован.	Room code copied.
+Не удалось открыть буфер обмена.	Could not open clipboard.
+Вход по коду. Повтор остаётся у игроков. Бой без изменения Elo.	Code required. Only players keep replays. Elo stays the same.
+Игра без изменения Elo. Комната и повторы открыты для всех.	Elo stays the same. Room and replays are public.
+Исключить игрока?	Kick player?
+Передать управление?	Transfer host?
+покинет комнату и не сможет вернуться, пока она существует.	will leave and cannot rejoin this room.
+станет администратором этой комнаты. Вы останетесь участником.	will become the room host. You’ll stay as a member.
+Войти	Join
+Исключить	Kick
+Передать права	Transfer host
+Комната	Room
+Укажите название от 1 до 32 символов.	Enter a name with 1 to 32 characters.
+Код должен содержать 8 символов.	Code must be 8 characters long.
+Код вверху можно скопировать и передать друзьям.	Copy the code above to share it with friends.
+Участников	Members
+·    Администратор	·    Host
+·    Столы	·    Tables
+Код	Code
+Комнат	Rooms
+·     Бои сейчас	·     Matches live
+Обновите мастер до 0.9.4	Update server to 0.9.4
+Открытых комнат пока нет	No public rooms yet
+Дождитесь комнаты или введите код приглашения.	Wait for a room or enter an invite code.
+Создайте первую комнату или войдите по коду приглашения.	Create the first room or join with an invite code.
+Участники	Members
+В игре	Playing
+Выйти	Leave
+Просмотр   /   Стол	Watching   /   Table
+Ждём начала следующего боя…	Waiting for the next game…
+Загружаем ход боя…	Catching up to the match…
+Время боя   ·	Match time   ·
+Не удалось открыть трансляцию. Проверьте FBNeo и игровые файлы.	Could not open stream. Check FBNeo and game files.
+Ошибка просмотра.	Spectator error.
+FBNeo завершил просмотр с ошибкой.	FBNeo ended the stream with an error.
+игрок_3	player_3
+P1  ·  Слева	P1  ·  Left
+P2  ·  Справа	P2  ·  Right
+Свободно	Open
+·  Готов	·  Ready
+Ожидаем данные мастера	Waiting for server data
+Активные бои	Live matches
+Стол	Table
+Просмотр	Watching
+Ваш стол	Your table
+Свободен	Available
+Подготовка	Preparing
+Ждёт игрока	Waiting for player
+зр.	spec.
+Зрителей	Spectators
+Очередь	Queue
+Сесть слева  ·  P1	Sit left  ·  P1
+Сесть справа  ·  P2	Sit right  ·  P2
+Не готов	Not ready
+Готов	Ready
+Встать	Stand up
+Из очереди	Leave queue
+Сесть	Sit
+В очередь	Join queue
+Упражнение	Drill
+Свой набор	Custom
+Отработка комбо	Combo practice
+Ответ после блока	Block reversal
+Подъём с атакой	Wake-up attack
+Случайный блок	Random block
+Парирование P2	P2 parry
+Разрыв броска	Throw tech
+Выбрать упражнение и заменить текущие параметры. Сохранённый набор останется на диске.	Choose a drill to replace current settings. Saved presets stay on disk.
+Манекен	Dummy
+Контратака	Counter
+Записи	Recordings
+Экран	Display
+Приёмы	Moves
+Запустить FBNeo с текущими параметрами	Launch FBNeo with current settings
+Запомнить настройки на этом ПК для своего профиля	Save these settings on this PC for your profile
+Сбросить	Reset
+Вернуть исходные параметры. Записи в слотах сохранятся.	Restore defaults. Slot recordings will be kept.
+Загрузить	Load
+Вернуть последний сохранённый набор этого профиля	Load the last saved setup for this profile
+Клавиши в FBNeo	FBNeo hotkeys
+Подтвердить выбор за P2	Confirm P2 selection
+Сбросить бой	Reset match
+Вернуться к выбору бойцов	Return to character select
+Начать или завершить запись	Start or stop recording
+Включить или остановить повтор	Start or stop playback
+Перейти к следующему слоту	Next slot
+Показать хитбоксы	Show hitboxes
+Показать историю ввода	Show input history
+Удалить запись из слота	Clear slot recording
+Параметры тренировки	Training settings
+Выкл.	Off
+Вкл.	On
+Увеличить ·	Increase ·
+Уменьшить ·	Decrease ·
+Манекен P2	P2 dummy
+Выберите стойку и защиту второго бойца. Бойцов и Super Art можно сменить в игре по F4.	Choose P2 stance and defense. Press F4 in-game to change fighters and Super Arts.
+Стойка и движение	Stance and movement
+Для ручного управления настройте P2 по F5.	Press F5 to set up manual P2 controls.
+Второй контроллер	Second controller
+Стоять	Stand
+Сидеть	Crouch
+Прыгать на месте	Neutral jump
+Прыгать вперёд	Jump forward
+Прыгать назад	Jump back
+Идти вперёд	Walk forward
+Идти назад	Walk back
+Защита	Defense
+Блок после первого удара помогает проверять комбо.	Block after the first hit to test combos.
+Без защиты	No guard
+Блок стоя	Stand block
+Блок сидя	Crouch block
+Блок после первого удара	Block after first hit
+Верхнее парирование	High parry
+Нижнее парирование	Low parry
+Случайное парирование	Random parry
+Красное парри вверх	High red parry
+Красное парри вниз	Low red parry
+Блоки до красного парри	Blocks before red parry
+Сколько ударов принять в блок перед парированием.	Number of hits to block before parrying.
+Задержка красного парри	Red parry delay
+Кадры от блока до попытки парирования.	Frames between blocking and attempting a parry.
+Как манекен реагирует на попытку броска.	How the dummy responds to a throw attempt.
+Вручную	Manual
+Пытаться каждый раз	Try every time
+Случайно	Random
+Быстрый подъём	Quick rise
+После нокдауна, если игра позволяет подняться раньше.	After knockdown, when the game allows a quick rise.
+Всегда	Always
+Никогда	Never
+Пауза между парированиями	Parry cooldown
+Сброс влияет только на попытки парирования P2.	Reset only affects P2 parry attempts.
+Как в игре	Game default
+Сбрасывать	Reset
+Начальная дистанция	Starting distance
+При старте боя и после сброса по F3.	At match start and after an F3 reset.
+Вплотную	Point blank
+Средняя	Mid
+Далеко	Far
+Контратака манекена	Dummy counterattack
+Манекен попытается выполнить выбранное действие, когда снова сможет двигаться.	The dummy will try the selected action as soon as it can move again.
+Действие	Action
+Можно повторить комбинацию из выбранного слота.	You can play a combo from the selected slot.
+Без контратаки	No counterattack
+LP   Лёгкий удар рукой	LP   Light punch
+MP   Средний удар рукой	MP   Medium punch
+HP   Сильный удар рукой	HP   Heavy punch
+LK   Лёгкий удар ногой	LK   Light kick
+MK   Средний удар ногой	MK   Medium kick
+HK   Сильный удар ногой	HK   Heavy kick
+Бросок	Throw
+Прыжок назад	Back jump
+Запись из слота	Slot recording
+Прыжок вперёд	Forward jump
+Рывок вперёд	Forward dash
+Рывок назад	Back dash
+Оверхед MP+MK	Overhead MP+MK
+Случайная запись с весами	Weighted random recording
+Своя команда	Custom input
+Направление	Direction
+Для действия «Своя команда». Ввод для бойца слева.	For “Custom input”. Directions assume the fighter starts on the left.
+Без направления	Neutral
+Вперёд   →	Forward   →
+Назад   ←	Back   ←
+Вниз   ↓	Down   ↓
+[4] 6    Зажать ←, затем →	[4] 6    Hold ←, then →
+[2] 8    Зажать ↓, затем ↑	[2] 8    Hold ↓, then ↑
+Кнопки	Buttons
+Для действия «Своя команда». P — рука, K — нога.	For “Custom input”. P — punch, K — kick.
+Без кнопки	No button
+Момент ответа	Response timing
+Когда пробовать контратаку.	When to try a counterattack.
+После любого контакта	After any contact
+После попадания	After hit
+После блока	After block
+После парирования	After parry
+После нокдауна	After knockdown
+Ноль для ответа без дополнительной паузы.	Set to zero for no extra delay.
+Случайная добавка в кадрах	Random extra frames
+К задержке добавится от нуля до выбранного значения.	Adds a random delay from zero to the selected value.
+Для повтора комбинации выберите «Запись из слота». Во вкладке «Записи» задайте слот и ручной повтор. Для случайного ответа задайте веса записей.	To repeat a combo, select “Slot recording”. Choose a slot and manual playback under Recordings. For random responses, set recording weights.
+Записи манекена	Dummy recordings
+Выберите слот. Число под ним задаёт вес при случайном выборе. Ноль исключает запись.	Choose a slot. The number below it sets its random playback weight. Zero excludes it.
+Слот	Slot
+Вес слота	Slot weight
+при случайном воспроизведении	for random playback
+Повтор	Playback
+Для ручного повтора нажмите F7 в игре.	Press F7 in-game for manual playback.
+Один раз автоматически	Auto-play once
+По кругу	Loop
+Случайно по кругу	Random loop
+Сдвиг повтора в кадрах	Playback offset in frames
+Минус пропускает первые кадры, плюс добавляет паузу.	Negative skips initial frames. Positive adds a delay.
+Паузы в начале и конце	Start and end pauses
+Убирать нейтральные кадры при записи.	Trim neutral frames when recording.
+Обрезать	Trim
+Импорт .bin	Import .bin
+Экспорт .bin	Export .bin
+Загрузить запись SF3 Next в выбранный слот	Load an SF3 Next recording into the selected slot
+Сохранить копию записи из выбранного слота	Save a copy of the selected slot recording
+Импортировать запись	Import recording
+Экспортировать запись	Export recording
+Для записи нажмите F6, введите серию на P1 и снова нажмите F6. Лимит 1 800 кадров, около 30 секунд. Слоты общие на этом ПК. Для удаления дважды нажмите F12 за две секунды.	Press F6 to record, perform a sequence on P1 and press F6 again. Limit 1,800 frames, about 30 seconds. Slots are shared on this PC. To delete, press F12 twice within two seconds.
+Ресурсы бойцов	Fighter resources
+Настройки P1 и P2 применяются независимо. Для восстановления задайте паузу в кадрах.	P1 and P2 settings are independent. Set the recovery delay in frames.
+Здоровье	Health
+Оглушение	Stun
+P1    Игрок	P1    Player
+P2    Манекен	P2    Dummy
+После комбо	After combo
+Бесконечное	Infinite
+Сброс после комбо	Reset after combo
+Отключено	Disabled
+Полная шкала	Full gauge
+Пустая шкала	Empty gauge
+Пауза до восстановления	Recovery delay
+Кадры покоя для режимов «После комбо».	Idle frames for “After combo” modes.
+Время раунда	Round timer
+Остановите таймер для длинных серий.	Stop the timer for long sequences.
+Информация в бою	In-game display
+Отметьте, какие данные показывать в окне эмулятора при старте тренировки.	Choose which data to display in the emulator when training starts.
+История ввода	Input history
+Направления и кнопки обоих игроков. В игре нажмите F11.	Directions and buttons for both players. Press F11 in-game.
+Значения шкал	Gauge values
+Здоровье, оглушение, энергия Super Art и запас делений.	Health, stun, Super Art meter and stocks.
+Хитбоксы	Hitboxes
+Области взаимодействия бойцов. В игре нажмите F9.	Fighter interaction boxes. Press F9 in-game.
+Урон и комбо	Damage and combo
+Показывать урон и число попаданий.	Show damage and hit count.
+Преимущество в кадрах	Frame advantage
+Оценка разницы во времени восстановления бойцов.	Estimate the recovery time difference between fighters.
+Дистанция	Distance
+Расстояние между осями бойцов в игровых пикселях.	Distance between fighter axes in game pixels.
+Отработка приёмов P1	P1 move practice
+Подсказки в игре	In-game tips
+Выберите, какой приём отрабатывать первым бойцом.	Choose the move to practice as player one.
+Выключены	Off
+Парирование	Parry
+Заряд приёма	Charge
+Расположение	Position
+Индикатор может перемещаться вместе с бойцом.	The indicator can move with the fighter.
+Сверху	Top
+Рядом с P1	Near P1
+Парирование вперёд	Forward parry
+Показать момент ввода вперёд на земле.	Show forward input timing on the ground.
+Показать момент ввода вниз на земле.	Show down input timing on the ground.
+Парирование в воздухе	Air parry
+При прыжке первым бойцом.	When player one jumps.
+Парирование атаки с воздуха	Anti-air parry
+Когда соперник атакует из прыжка.	When your opponent attacks with a jump-in.
+После полного заряда	After full charge
+Показывать дополнительные кадры удержания.	Show additional frames held.
+Ошибка	Error
+Пусто	Empty
+к.	f.
+кадр.	fr.
+Загрузить запись в слот	Load recording into slot
+Экспорт записи из слота	Export recording from slot
+Запись манекена SF3 Next (*.bin)|*.bin	SF3 Next dummy recording (*.bin)|*.bin
+Выберите отдельный файл для экспорта.	Choose a separate file for export.
+сохранена в файле.	saved to file.
+Этот файл уже находится в выбранном слоте.	This file is already in the selected slot.
+Закройте офлайн-игру перед импортом.	Close the offline game before importing.
+Заменить запись в слоте	Replace recording in slot
+? Она общая для всех профилей на этом ПК.	? All profiles on this PC share this slot.
+Импорт записи	Import recording
+Запись загружена в слот	Recording loaded into slot
+Нужна запись SF3 Next .bin длиной до 1 800 кадров.	Choose an SF3 Next .bin recording of up to 1,800 frames.
+Ошибка доступа к файлу. Проверьте папку и повторите.	Cannot access file. Check the folder and try again.
+Включите хотя бы один вид парирования, чтобы увидеть индикаторы в игре.	Enable at least one parry type to see in-game indicators.
+Индикаторы покажут окно ввода, паузу в кадрах и оценку момента нажатия.	Indicators show the input window, delay in frames and input timing feedback.
+Заряд из 43 кадров и время до сброса для Alex, Oro, Urien, Remy, Q и Chun-Li.	43-frame charge and time to reset for Alex, Oro, Urien, Remy, Q and Chun-Li.
+Выберите Chun-Li за P1. Следите за числом нажатий LK, MK и HK и временем до сброса.	Choose Chun-Li for P1. Watch the LK, MK and HK press counts and time to reset.
+Включите подсказки для парирования, заряда приёма или серии ударов ногой Chun-Li.	Enable tips for parries, charge moves or Chun-Li’s rapid kicks.
+Не удалось прочитать запись в слоте	Could not read recording in slot
+пуст. Запишите действия в игре по F6.	is empty. Press F6 in-game to record.
+В слоте	Slot
+уже есть запись. Новая серия заменит её.	already contains a recording. The new sequence will replace it.
+Для случайного выбора нужна хотя бы одна запись с весом больше нуля.	Random playback requires at least one recording with a positive weight.
+Изменения не сохранены. Можно сразу начать тренировку.	Unsaved changes. You can start training now.
+Локальная тренировка без рейтинга.	Local unranked training.
+Не удалось прочитать настройки. Загружены исходные значения.	Could not read settings. Defaults loaded.
+В режиме проверки настройки не сохраняются.	Settings are not saved in test mode.
+Настройки сохранены для этого профиля.	Settings saved for this profile.
+Не удалось сохранить настройки. Можно начать тренировку.	Could not save settings. You can still start training.
+Нет доступа к папке настроек.	Cannot access settings folder.
+Фон клиента	Client background
+Повторять трек	Repeat track
+Выберите трек, папку и громкость на вкладке «Клиент». Во время боя музыка ставится на паузу.	Choose a track, folder and volume on the Client tab. Music pauses during matches.
+Выберите трек для воспроизведения. Включите повтор, чтобы слушать только его. Без повтора треки идут по порядку.	Choose a track. Turn on repeat to loop it, or leave it off to play tracks in order.
+Поиск устройств…	Finding devices…
+Подключённые геймпады	Connected gamepads
+Выберите действие и нажмите кнопку геймпада или клавишу. Delete снимает назначение, Esc отменяет ввод.	Select an action, then press a gamepad button or key. Delete clears the binding, Esc cancels.
+Номер Pad соответствует списку устройств. Смена драйвера может изменить нумерацию.	Pad numbers follow the device list. Switching drivers may change their order.
+Ошибка опроса устройств	Could not read devices
+Подключите геймпад	Connect a gamepad
+Крестовина	D-pad
+Стик	Stick
+Нажмите кнопку	Press a button
+Кнопка уже назначена на P	Button already bound to P
+Выбор бойцов	Character select
+Аркадный зал	Arcade hall
+Японский плакат	Japanese poster
+Нет треков MP3	No MP3 tracks
+Язык клиента	Client language
+Применится при следующем запуске	Takes effect on next launch
+Не удалось сохранить язык.	Could not save language.
+Кабель	Wired
+Тип подключения неизвестен	Connection unknown
+В бою	In match
+Верхняя панель	Top bar
+Ники игроков	Player names
+Флаги стран	Country flags
+Кадры отката (RB)	Rollback frames (RB)
+Тип соединения	Connection type
+Чат с соперником	Opponent chat
+Открыть чат	Open chat
+До 160 знаков. Сообщения видны только вам и сопернику. Бой не останавливается.	Up to 160 characters. Only you and your opponent see these messages. The match keeps going.
+Максимальный откат за последние 60 кадров.	Maximum rollback depth over the last 60 frames.
+P2P — напрямую. Relay — через сервер.	P2P connects directly. Relay goes through a server.
+Сохраните изменения. Они применятся со следующего сетевого матча.	Save your changes to apply them in your next online match.
+Завершить	End set
+← → · Удар / Start    Esc · Выйти	← → · Attack / Start    Esc · Exit
+Ранги игроков	Player ranks
+Счёт серии	Set score
+Найден матч	Match found
+Ждём ответа соперника	Waiting for your opponent to respond
+Пинг	Ping
+Подключение	Connection
+Неизвестно	Unknown
+Соперник отказался или вышел	Your opponent declined or left
+Время ожидания истекло	Time expired
+Автоматически принимать найденный матч	Automatically accept matches found
+Действует только в поиске матча для этого профиля. Вызовы в лобби вы принимаете вручную.	Only applies to matchmaking for this profile. Accept lobby challenges manually.
+Арена	Stage
+Эмулятор	Emulator
+Принятие матча	Match acceptance
+Автоматически	Automatic
+Вы можете принять или отклонить найденный матч.	You can accept or decline a match when one is found.
+После запуска поиска игра начнётся, когда оба игрока примут матч.	Once you start searching, the match begins when both players accept.
+Вызовы других игроков всегда требуют подтверждения.	Challenges from other players always require confirmation.
+Настройки боя сохранены.	Battle settings saved.
+До двух побед	First to 2 wins
+Победа в серии	Set win
+До двух побед. После каждого матча можно выйти без штрафа. Elo начисляется за каждый матч.	First to 2 wins. You can leave after any match without penalty. Elo is calculated for each match.
+Техническая победа	Win by forfeit
+Техническое поражение	Loss by forfeit
+Восстановление связи	Reconnecting
+Бой прерван без изменения рейтинга	Match interrupted, rating unchanged
+Добро пожаловать	Welcome
+Первый запуск	First launch
+Профиль игрока	Player profile
+Введите ник	Enter a nickname
+Папка с игрой	Game folder
+Проверить и продолжить	Verify and continue
+Проверяем файлы игры…	Checking game files…
+Игра проверена	Game verified
+Укажите папку с файлами sfiii3.zip и sfiii3nr1.zip.	Select the folder containing sfiii3.zip and sfiii3nr1.zip.
+Папка недоступна. Укажите новое расположение игры.	Folder unavailable. Choose the new game location.
+Не найден файл {0}.	File {0} not found.
+Нет доступа к файлу {0}. Закройте архив и повторите проверку.	Can’t access {0}. Close the archive and check again.
+Архив {0} повреждён или не читается.	Archive {0} is damaged or unreadable.
+Версия {0} не подходит. Нужна Japan 990512, No CD.	Wrong version of {0}. Japan 990512, No CD is required.
+В архиве {0} есть повторяющиеся или лишние файлы.	Archive {0} contains duplicate or extra files.
+Не удалось сохранить настройки. Проверьте права доступа.	Couldn’t save settings. Check your permissions.
+Ник должен содержать от 2 до 20 символов. Разрешены русские и латинские буквы, цифры, дефис и подчёркивание.	Use 2 to 20 characters for your nickname. Russian and Latin letters, digits, hyphens and underscores are allowed.
+Замените папку или восстановите файлы и повторите проверку.	Choose another folder or restore the files and check again.
+Обновления	Updates
+Проверить обновления	Check for updates
+Проверяем обновления…	Checking for updates…
+Доступна версия {0}	Version {0} available
+Обновить и перезапустить	Update and restart
+Позже	Later
+Установлена последняя версия	You’re up to date
+Не удалось проверить обновления. Можно продолжить без сети.	Couldn’t check for updates. You can continue offline.
+Загрузка обновления…	Downloading update…
+Проверяем обновление…	Verifying update…
+Не удалось установить обновление. Текущая версия сохранена.	Couldn’t install the update. The current version is still installed.
+Закройте игру и другие окна клиента перед обновлением.	Close the game and other client windows before updating.
+Открыть клиент	Open client
+Папка изменена	Folder changed
+Обновление из GitHub Releases	Update from GitHub Releases
+Игра не найдена	Game not found
+Проверьте файлы игры	Check game files
+Сохранить папку	Save folder
+Подготовка к запуску	Preparing to launch
+Турниры	Tournaments
+Раздел турниров пока в разработке.	Tournaments are still in development.
+Сохранить параметры FBNeo и запустить игру	Save FBNeo settings and start the game
+Мои пресеты	My presets
+Выберите пресет	Choose a preset
+Название пресета	Preset name
+Пресет сохранён	Preset saved
+Удалить	Delete
+Заменить	Replace
+Устройство не найдено	Device not found
+Для этого пресета выберите драйвер	Select this preset’s driver
+Используйте один геймпад на пресет.	Use one controller per preset.
+Проверка управления	Test controls
+Начать бой	Start fight
+Сохраните раскладку или выберите готовую для P1 или P2.	Save your layout or select an existing one for P1 or P2.
+Язык интерфейса меняется сразу.	The interface language changes immediately.
+Готовим кадр боя…	Preparing fight preview…
+Кадр недоступен	Frame unavailable
+Кадр из реплея	Replay frame
+P1  ·  Игрок	P1  ·  Player
+P2  ·  Манекен	P2  ·  Dummy
+Показать	Show
+Скрыть	Hide
+Скопировать	Copy
+Уберите запрещённые слова из названия комнаты.	Remove blocked words from the room name.
+Автовыбор пресета	Auto-select preset
+При подключении — последний сохранённый пресет. При отключении — клавиатура.	Connect to load the last saved preset. Disconnect to switch to the keyboard.
+Уберите запрещённые слова из ника.	Remove blocked words from your nickname.
+Сообщение не отправлено. Уберите запрещённые слова.	Message not sent. Remove blocked words.
+Список игроков онлайн	Online players
+Ширина списка	List width
+Перетащите границу списка, чтобы изменить ширину.	Drag the edge of the list to change its width.
+Слева	Left
+Справа	Right
+Тёмный градиент	Dark gradient
+Тёмная волна	Dark wave
+Разделы	Tabs
+Перемещение	Move
+Выбор	Select
+В начало	Top
+Добавьте MP3 в папку Music и перезапустите клиент.	Add MP3 files to Music and restart the client.
+Лицензии и исходники	Licenses and source code
+Сохранить исходники	Save source code
+Цветовая тема	Color theme
+Не удалось создать ключ профиля. Проверьте доступ к локальной папке.	Could not create the profile key. Check your access to the local folder.
+Ключ профиля отсутствует или повреждён. Восстановите его из своей резервной копии.	The profile key is missing or damaged. Restore it from your backup.
+Слишком много регистраций. Попробуйте через час.	Too many registrations. Try again in an hour.
+Регистрация временно закрыта. Попробуйте позже.	Registration is temporarily closed. Try again later.
+Профиль сохранён на этом ПК. Для входа нужен ключ из папки профиля.	Your profile is saved on this PC. To sign in, you need the key from your profile folder.
+Получить реплей у игрока через Iroh и открыть в FBNeo	Download the replay from the player via Iroh and open it in FBNeo
+Нет общедоступной записи	No public replay
+У игрока нет этой записи.	This player does not have the replay.
+Игрок вышел из сети. Скачивание остановлено.	The player went offline. Download stopped.
+Игрок занят. Попробуйте позже.	Player busy. Try again later.
+Реплей не прошёл проверку.	Replay verification failed.
+Подключаемся к игроку через Iroh…	Connecting to the player via Iroh…
+Сетевой Run-Ahead · 1 кадр	Online Run-Ahead · 1 frame
+Показывает предполагаемый следующий кадр. Повышает нагрузку на процессор.	Preview one frame ahead. Increases CPU usage.
+После боя	After the game
+Высокий пинг	High ping
+Таймер реванша	Rematch timer
+Кто подтвердил реванш	Who confirmed the rematch
+Для реванша у обоих игроков есть 10 секунд. Нажмите удар или Start. Если кто-то не подтвердит, матч завершится без штрафа. Даже со скрытым таймером игра и отсчёт продолжаются.	Both players have 10 seconds to confirm a rematch. Press an attack button or Start. If either player skips it, the match ends without penalty. Hiding the timer keeps the game and countdown running.
+Смотреть бой	Watch match
+Войти и смотреть	Join and watch
+Нет мест для зрителей	No spectator slots
+Смотрит	Watching
+Устройство	Device
+Движение	Movement
+Выбрать кнопкой	Pick by button
+Нажмите кнопку на нужном геймпаде. Esc — отмена.	Press a button on the gamepad you want. Esc cancels.
+Индикатор сети	Network indicator
+Wi-Fi и кабель	Wi-Fi and Ethernet
+Только шкала	Signal bars only
+Оформление	Appearance
+В лобби ширину можно менять, перетаскивая границу списка.	In the lobby, drag the edge of the player list to resize it.
+Прямой вызов	Direct challenge
+Пинг у ника соперника	Ping beside opponent’s name
+Матчи, лобби, турниры и тренировки. Попробуйте альфа-версию и поделитесь впечатлениями.	Matches, lobbies, tournaments and training. Try the alpha and tell us what you think.
+Начать знакомство	Get started
+Рейтинговые бои	Ranked matches
+Поиск подбирает соперника по пингу и Elo. Серия идёт до двух побед. Рейтинг меняется за каждый бой.	Find opponents by ping and Elo. Play first to two wins. Every game affects your rating.
+Найти соперника	Find an opponent
+Настройте игру под себя	Make it your game
+Выберите тему и язык, назначьте кнопки геймпада и решите, что показывать во время боя.	Pick a theme and language, map your gamepad and choose what appears during a match.
+Открыть настройки	Open settings
+Путь к финалу	Road to the finals
+Запишитесь на турнир, подтвердите участие перед стартом и следите за сеткой в прямом эфире.	Register for a tournament, check in before the start and follow the bracket live.
+Календарь турниров	Tournament calendar
+Тренировочный зал	Training room
+Выберите бойца, манекен и арену. Запишите атаку и повторяйте её, пока не найдёте защиту.	Pick a fighter, dummy and stage. Record an attack and replay it until you find a defense.
+Перейти к тренировке	Go to training
+Перейти в лобби	Go to lobby
+Проверка системы	System check
+Проверить систему	Check system
+Проверяем компоненты…	Checking components…
+Все компоненты готовы	All components are ready
+Требуется исправление	Action required
+Можно продолжить	You can continue
+Нужна 64-разрядная Windows 10 или 11.	Requires 64-bit Windows 10 or 11.
+Установите .NET Framework 4.8 или новее и перезапустите клиент.	Install .NET Framework 4.8 or later and restart the client.
+Скачайте архив клиента и полностью распакуйте его в новую папку.	Download the client ZIP and extract everything to a new folder.
+Нет доступа для записи. Выберите папку с правами на запись.	No write access. Choose a folder you can write to.
+Установите обновления Windows и перезагрузите компьютер.	Install Windows updates and restart your PC.
+Обновите драйвер видеокарты или смените видеодрайвер в настройках эмулятора.	Update your graphics driver or switch the video driver in emulator settings.
+Установите DirectX для старых игр или выберите Direct3D 11 в настройках эмулятора.	Install the legacy DirectX runtime or select Direct3D 11 in emulator settings.
+Не удалось завершить проверку. Повторите попытку.	Couldn’t finish the check. Try again.
+Открыть ссылку	Open link
+Скопировать ссылку	Copy link
+Проверьте дату и время компьютера.	Check your PC’s date and time.
+Не удалось проверить файл {0}.	Couldn’t verify file {0}.
+Папка клиента	Client folder
+Данные профиля	Profile data
+Закройте другие окна SF3 Next и запустите клиент снова для переноса профилей.	Close other SF3 Next windows and restart the client to move your profiles.
+В папках relay-test и profiles разные ключи p{0}.key. Оба сохранены. Проверьте резервные копии.	The p{0}.key files in relay-test and profiles differ. Both have been kept. Check your backups.
+Перенос профилей не завершён. Проверьте ключи и доступ к папкам, затем повторите запуск.	Profile migration is incomplete. Check your keys and folder permissions, then restart.

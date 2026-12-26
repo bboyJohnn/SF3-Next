@@ -1,0 +1,3 @@
+# Keep XAML, localization data and resource bytes identical on Windows.
+* -text
+*.png binary

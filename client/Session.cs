@@ -1,0 +1,424 @@
+using System;
+using System.IO;
+using System.IO.MemoryMappedFiles;
+using System.Text;
+using System.Diagnostics;
+using System.Threading;
+using System.Collections.Generic;
+using System.Text.RegularExpressions;
+using System.Web.Script.Serialization;
+using System.Collections.Concurrent;
+
+namespace Next {
+// One local command slot for a single FBNeo process. A burst of USB
+// changes coalesces into the latest layout while FBNeo owns the slot.
+internal sealed class LiveControlMap : IDisposable {
+    internal readonly string Name=@"Local\SF3NextControls_"+Guid.NewGuid().ToString("N");
+    readonly MemoryMappedFile map;
+    readonly MemoryMappedViewAccessor view;
+    EmulatorOptions pending;
+    int serial;
+    internal LiveControlMap(){
+        map=MemoryMappedFile.CreateNew(Name,128);
+        try{
+            view=map.CreateViewAccessor();
+            view.Write(0,0x5346334B);
+        }catch{view?.Dispose();map.Dispose();throw;}
+    }
+    internal int Sequence=>serial;
+    internal int Ack=>view.ReadInt32(8);
+    internal int Status=>view.ReadInt32(112);
+    internal void Enqueue(EmulatorOptions options){
+        if(options==null||options.Conflict())return;
+        pending=options;
+        Pump();
+    }
+    internal void Pump(){
+        if(pending==null||Ack!=serial)return;
+        Thread.MemoryBarrier();
+        view.Write(12,pending["nInputSelect"]);
+        for(int p=1;p<=2;p++)
+            for(int i=0;i<12;i++)
+                view.Write(16+4*((p-1)*12+i),pending.Key(p,i));
+        pending=null;
+        serial=serial==int.MaxValue?1:serial+1;
+        Thread.MemoryBarrier();
+        view.Write(4,serial);
+    }
+    public void Dispose(){view.Dispose();map.Dispose();}
+}
+
+internal sealed class Session : IDisposable {
+    static readonly string Root=UpdateInstall.InstallRoot;
+    internal static readonly string Local=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SF3Next");
+    static string Roms=>GameSetup.Active;
+    // 0.9.25 updaters can only replace the original three top-level EXEs.
+    internal static string EmulatorPath {
+        get {
+            string nested=Path.Combine(Root,"emulator","sf3-fbneo.exe");
+            string legacy=Path.Combine(Root,"sf3-fbneo.exe");
+            return File.Exists(nested)||!File.Exists(legacy)?nested:legacy;
+        }
+    }
+    static string Exe=>EmulatorPath;
+    static readonly string Net=Path.Combine(UpdateInstall.SystemDir(Root),"sf3-net.exe");
+    static string Key(int side)=>ProfileKeys.Key(Local,side);
+    internal static bool Valid(string code)=>Regex.IsMatch(code,@"\A[A-Z0-9]{8}\z",RegexOptions.CultureInvariant);
+    internal static string Check(int side) {
+        foreach(string path in new[]{Exe,Path.Combine(Roms,"sfiii3.zip"),Path.Combine(Roms,"sfiii3nr1.zip")})
+            if(!File.Exists(path))return Lang.Get("Не найден ")+Path.GetFileName(path)+Lang.Get(". Проверьте папку игры.");
+        if(side>0) {
+            if(!File.Exists(Net))return Lang.Get("Рядом с клиентом нужен sf3-net.exe.");
+            if(!File.Exists(Path.Combine(UpdateInstall.SystemDir(Root),"server","relay","ca.der")))return Lang.Get("Нет сертификата server\\relay\\ca.der.");
+            if(!File.Exists(Key(side)))return Lang.Get("Нет свободного локального профиля.");
+        }
+        return null;
+    }
+    readonly string profile,temp;
+    internal bool Broadcast,InHall;
+    internal bool Training,Standalone;
+    internal readonly bool ControlTest;
+    bool launchFullscreen;
+    internal string TrainingConfig;
+    internal bool IsReplay=>side==-2;
+    internal ReplayInfo Replay;
+    internal int GameId=>game?.Id??0;
+    internal int BridgeId=>net?.Id??0;
+    internal int Side=>side;
+    internal string FeedPath=>In("feed.bin");
+    internal string ResultPath=>In("winner.txt");
+    internal string DirectoryPath=>profile;
+    internal bool Watching=>side==-1;
+    readonly int side,delay,identity;
+    readonly bool test,relayTest,liveTest;
+    readonly JavaScriptSerializer json=new JavaScriptSerializer();
+    readonly ConcurrentQueue<string> output=new ConcurrentQueue<string>();
+    readonly StringBuilder errors=new StringBuilder();
+    readonly Stopwatch clock=Stopwatch.StartNew();
+    Process net,game;
+    internal MatchHud Hud;
+    internal LiveControlMap LiveControls {get; private set;}
+    EmulatorOptions.ControlSync controlChanges;
+    internal EmulatorOptions.ControlSync ControlChanges=>Ended&&game!=null&&game.ExitCode==0?controlChanges:null;
+    internal void SwitchControls(EmulatorOptions options){
+        if(!Stopping&&!Ended)LiveControls?.Enqueue(options);
+    }
+    bool pipeClosed;
+    // UTF-8 bytes avoid dependence on Windows' current console code page.
+    internal void SendPeer(object message){
+        if(pipeClosed||!Alive(net))return;
+        try{
+            byte[] line=Encoding.UTF8.GetBytes(json.Serialize(message)+"\n");
+            var channel=net.StandardInput.BaseStream;
+            channel.Write(line,0,line.Length);channel.Flush();
+        }catch(IOException){pipeClosed=true;}catch(InvalidOperationException){pipeClosed=true;}
+    }
+    Mutex guard;
+    int portSlot;
+    long statsPos;
+    double created,stopAt;
+    internal bool Ended,Stopping,Failed,Ranked,WindowClosed;
+    long lastInputAt=-1;
+    internal bool GameSilent=>Ranked&&lastInputAt>=0&&clock.ElapsedMilliseconds-lastInputAt>=1200;
+    void ConfigureRanked(ProcessStartInfo cfg){
+        cfg.EnvironmentVariables.Remove("SF3_RANKED_FT2");
+        if(Ranked)cfg.EnvironmentVariables["SF3_RANKED_FT2"]="1";
+    }
+    internal bool Running=>game!=null&&!Stopping;
+    internal bool Online=>side>0;
+    internal string Code="",Route="",Result="",Details="";
+    internal int Remaining=>Math.Max(0,120-(int)(clock.Elapsed.TotalSeconds-created));
+    string In(string name)=>Path.Combine(temp,name);
+    internal Session(int player,int frames,string labDir,int profileId=0,bool controlTest=false) {
+        ControlTest=controlTest;
+        identity=profileId==0?player:profileId;
+        side=player;delay=frames;test=labDir!=null;
+        if(test) {
+            var run=Path.GetDirectoryName(labDir);
+            relayTest=side==2&&File.Exists(Path.Combine(run,"force-relay"));
+            liveTest=File.Exists(Path.Combine(run,"live"))||File.Exists(Path.Combine(run,"manual-start"));
+        }
+        profile=labDir??(IsReplay?Path.Combine(Local,"standalone","Replay"):Watching ? Path.Combine(Local,"standalone","Watch"+identity) : Path.Combine(Local,"standalone",ControlTest?"ControlTest":side==0?"Offline":"P"+identity));
+        temp=labDir??Path.Combine(Local,"client","sessions",Guid.NewGuid().ToString("N"));
+    }
+    internal void Start(string code) {
+        ReplayFrames.Interrupt();
+        if(Standalone&&(side!=0||Training))throw new InvalidOperationException("FBNeo");
+        string missing=Check(identity);
+        if(missing!=null)throw new InvalidOperationException(missing);
+        if(side==2&&!Valid(code))throw new InvalidOperationException(Lang.Get("Введите 8 латинских букв или цифр."));
+        // Independent Windows profiles can both be account 1 on this PC.
+        // Reserve one loopback port pair for both processes, leaving the
+        // account key, FBNeo profile, tournament side and GGPO role intact.
+        int localSlot=identity;
+        bool occupied=false;
+        for(int i=0;i<(Online?8:1);i++){
+            if(Online)localSlot=(Math.Max(1,identity)-1+i)%8+1;
+            var reservation=new Mutex(true,@"Local\SF3NextSession_"+localSlot,out bool mine);
+            if(mine){guard=reservation;occupied=true;break;}
+            reservation.Dispose();
+        }
+        if(!occupied)throw new InvalidOperationException(Lang.Get("Этот профиль занят в другом окне."));
+        portSlot=localSlot;
+        Prepare();
+        launchFullscreen=EmulatorOptions.Apply(profile,side==0&&!Training,test?profile:null);
+        // Initial settings are loaded by FBNeo from the INI. Only later
+        // changes need the mailbox, including changes while GGPO connects.
+        if(!IsReplay&&!Watching){
+            if(!test)controlChanges=new EmulatorOptions.ControlSync(profile);
+            try{LiveControls=new LiveControlMap();}
+            catch(IOException){}catch(UnauthorizedAccessException){}
+        }
+        Directory.CreateDirectory(temp);
+        if(IsReplay)Replay=ReplayStore.Extract(Replay,FeedPath);
+        if(Watching)using(File.Open(FeedPath,FileMode.CreateNew,FileAccess.Write,FileShare.ReadWrite)){}
+        if(!Online){Launch();return;}
+        string command="room "+(side==1?"create":"join -")+" --seconds 7200 --wait-ggpo yes --stop \""+In("stop")+"\" --stats \""+In("stats")+"\"";
+        if(identity!=side)command+=" --identity \""+Key(identity)+"\"";
+        if(relayTest)command+=" --test-no-udp yes";
+        var config=new ProcessStartInfo(Net,command) {
+            UseShellExecute=false,WorkingDirectory=Root,CreateNoWindow=true,
+            RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true
+        };
+        ConfigureRanked(config);
+        config.EnvironmentVariables["SF3_LOCAL_SLOT"]=portSlot.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        config.EnvironmentVariables["SF3_ROOM_CHAT"]="1";
+        config.StandardOutputEncoding=new UTF8Encoding(false);
+        net=new Process {StartInfo=config};
+        net.OutputDataReceived+=(s,e)=>{if(e.Data!=null)output.Enqueue(e.Data);};
+        net.ErrorDataReceived+=(s,e)=>{if(e.Data!=null)lock(errors){if(errors.Length<8192)errors.AppendLine(e.Data);}};
+        if(!net.Start())throw new IOException(Lang.Get("Сетевой процесс не запущен."));
+        net.BeginOutputReadLine(); net.BeginErrorReadLine();
+        if(side==2)net.StandardInput.WriteLine(code);
+        if(Hud!=null)SendPeer(new {status="player",name=Hud.Name,country=Hud.Country,grade=InHall?"":Hud.Grade});
+    }
+    void Prepare() {
+        var path=Path.Combine(profile,"config","sf3-fbneo.ini");
+        if(profile.Length>210||Roms.Length>226)throw new IOException(Lang.Get("Слишком длинный путь к игре."));
+        foreach(string dir in new[]{"","config",@"config\games","savestates","recordings","avi"}) {
+            var info=Directory.CreateDirectory(Path.Combine(profile,dir));
+            if((info.Attributes&FileAttributes.ReparsePoint)!=0)throw new IOException(Lang.Get("Для профиля нужна обычная папка."));
+        }
+        if(File.Exists(path)) {
+            if(test||(File.GetAttributes(path)&FileAttributes.ReparsePoint)!=0)throw new IOException(Lang.Get("Неверная папка профиля."));
+            EmulatorOptions.SyncGamePath(path,Roms);
+            return;
+        }
+        string[] lines={"nIniVersion 0x100003",GameSetup.IniLine(Roms),"bVidAutoSwitchFull 0","nVidSelect 5","nWindowSize 1",
+            "nWindowPosX "+(side==2?"540":"60"),"nWindowPosY 60","bAutoPause 0","bAlwaysProcessKeyboardInput 0","bRunAhead 0",
+            "bSkipStartupCheck 1","bAutoLoadGameList 0","nSplashTime 0","bNoChangeNumLock 1","bKeypadVolume 0","EnableHiscores 0",
+            "bSaveInputs "+(test?"0":"1"),"bDrvSaveAll "+(test?"1":"0"),"nAppProcessPriority 32","bVidVSync 0","bVidDWMSync 0"};
+        using(var file=new FileStream(path,FileMode.CreateNew,FileAccess.Write))
+        using(var wr=new StreamWriter(file,Encoding.Default)) {
+            foreach(var line in lines)wr.WriteLine(line);
+            if(test)for(int i=0;i<3;i++)wr.WriteLine("nAudSampleRate["+i+"] 0");
+        }
+    }
+    void Launch() {
+        if(game!=null||Stopping)return;
+        string args=launchFullscreen?"sfiii3nr1":"sfiii3nr1 -w";
+        if(Training&&side==0){
+            string settings=Path.Combine(profile,"training.ini");
+            if(File.Exists(settings)&&(File.GetAttributes(settings)&FileAttributes.ReparsePoint)!=0)
+                throw new IOException(Lang.Get("Недопустимый файл настроек тренировки."));
+            File.WriteAllText(settings,TrainingConfig??"",Encoding.ASCII);
+            args+=" --sf3-training"+(test?" --sf3-test":"");
+        }
+        if(IsReplay)args+=" --sf3-replay"+(test?" --sf3-test":"");
+        if(Watching)args+=" --sf3-watch"+(test?" --sf3-test":"");
+        if(Online)args+=" --sf3-player="+side+" --sf3-delay="+(Hud?.Exercise==true&&!Hud.VoteTest?0:delay)+(test&&!liveTest?" --sf3-test":"");
+        var cfg=new ProcessStartInfo(Exe,args){UseShellExecute=false,WorkingDirectory=profile};
+        cfg.EnvironmentVariables["SF3_KEEP_CWD"]="1";
+        cfg.EnvironmentVariables.Remove("SF3_FEED_PATH");
+        cfg.EnvironmentVariables.Remove("SF3_NET_RUNAHEAD");
+        if(Online&&HudOptions.LoadAhead(test?profile:null))cfg.EnvironmentVariables["SF3_NET_RUNAHEAD"]="1";
+        cfg.EnvironmentVariables.Remove("SF3_RESULT_PATH");
+        cfg.EnvironmentVariables.Remove("SF3_REPLAY_START");
+        ConfigureRanked(cfg);
+        cfg.EnvironmentVariables.Remove("SF3_VOTE_TEST");
+        cfg.EnvironmentVariables.Remove("SF3_RECORD_ONLY");
+        cfg.EnvironmentVariables.Remove("SF3_CONTROLS_MAP");
+        if(LiveControls!=null)cfg.EnvironmentVariables["SF3_CONTROLS_MAP"]=LiveControls.Name;
+        cfg.EnvironmentVariables.Remove("SF3_HUD_MAP");
+        cfg.EnvironmentVariables.Remove("SF3_HUD_TEST");
+        cfg.EnvironmentVariables.Remove("SF3_LEAVE_TEST");
+        if((Online||Watching)&&Hud!=null)cfg.EnvironmentVariables["SF3_HUD_MAP"]=Hud.MapName;
+        if(Online&&!InHall&&Hud==null)cfg.EnvironmentVariables["SF3_RECORD_ONLY"]="1";
+        if(IsReplay)cfg.EnvironmentVariables["SF3_REPLAY_START"]=Replay.Start.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        if(Online||Watching||IsReplay)cfg.EnvironmentVariables["SF3_FEED_PATH"]=FeedPath;
+        cfg.EnvironmentVariables.Remove("SF3_MATCH_TEST");
+        bool spectatorTest=test&&InHall&&File.Exists(Path.Combine(Path.GetDirectoryName(profile),"spectator"));
+        if(test&&InHall&&identity<=2&&(spectatorTest||File.Exists(Path.Combine(Path.GetDirectoryName(profile),"search"))||
+            File.Exists(Path.Combine(Path.GetDirectoryName(profile),"spaces"))))cfg.EnvironmentVariables["SF3_MATCH_TEST"]="1";
+        if(spectatorTest&&identity==2&&cfg.EnvironmentVariables["SF3_MATCH_TEST"]=="1")
+            cfg.EnvironmentVariables["SF3_VOTE_TEST"]="1";
+        if(test&&Hud?.SeriesTest==true)cfg.EnvironmentVariables["SF3_HUD_TEST"]="1";
+        if(Online&&test&&InHall&&File.Exists(Path.Combine(Path.GetDirectoryName(profile),"lobby-exit"))){
+            cfg.EnvironmentVariables["SF3_HUD_TEST"]="1";
+            cfg.EnvironmentVariables["SF3_MATCH_TEST"]="1";
+            cfg.EnvironmentVariables[side==1?"SF3_VOTE_TEST":"SF3_LEAVE_TEST"]="1";
+        }
+        if(Online&&test&&Hud?.Exercise==true){
+            cfg.EnvironmentVariables["SF3_HUD_TEST"]="1";
+            if(Hud.VoteTest){
+                cfg.EnvironmentVariables["SF3_MATCH_TEST"]="1";
+                cfg.EnvironmentVariables["SF3_VOTE_TEST"]="1";
+                if(Hud.ExitTest&&side==2)cfg.EnvironmentVariables["SF3_LEAVE_TEST"]="1";
+            }
+        }
+        if(Online)cfg.EnvironmentVariables["SF3_RESULT_PATH"]=ResultPath;
+        if(Online)cfg.EnvironmentVariables["SF3_LOCAL_SLOT"]=portSlot.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        if(test&&Standalone)File.AppendAllText(Path.Combine(profile,"state.txt"),"LAUNCH "+args+Environment.NewLine);
+        game=Process.Start(cfg);
+        if(game==null)throw new IOException(Lang.Get("Ошибка запуска FBNeo."));
+        Code="";
+    }
+    static bool Alive(Process process) {
+        try{return process!=null&&!process.HasExited;}catch(InvalidOperationException){return false;}
+    }
+    string NetError() {
+        string text; lock(errors)text=errors.ToString();
+        if(text.Contains("room_not_found"))return Lang.Get("Проверьте код. Комната закрыта или прошло две минуты.");
+        if(text.Contains("room timed out"))return Lang.Get("Время ожидания истекло. Создайте комнату снова.");
+        if(text.Contains("room_full"))return Lang.Get("В комнате уже два игрока.");
+        if(text.Contains("already_in_room"))return Lang.Get("Профиль занят. Попробуйте снова через две минуты.");
+        if(text.Contains("stale_request"))return Lang.Get("Проверьте время Windows.");
+        if(text.Contains("unauthorized")||text.Contains("endpoint identity"))return Lang.Get("Проверьте допуск профиля на сервер.");
+        if(text.Contains("rate_limited"))return Lang.Get("Слишком много попыток. Попробуйте позже.");
+        return Lang.Get("Нет связи. Проверьте интернет и доступ к серверу комнат.");
+    }
+    void UpdateRoute(Dictionary<string,object> ev) {
+        object item;
+        if(Ranked&&ev.TryGetValue("game_rx_idle_ms",out item)&&item!=null){
+            long idle=Convert.ToInt64(item);
+            if(idle>=0)lastInputAt=Math.Max(0,clock.ElapsedMilliseconds-idle);
+        }
+        if(!ev.TryGetValue("path",out item))return;
+        switch(item as string) {
+            case "direct":Route="P2P";break;
+            case "relay":Route="Relay";break;
+            default:Route=Lang.Get("Поиск пути");break;
+        }
+        int milliseconds=-1;string rtt="";
+        if(ev.TryGetValue("route",out item)&&item is System.Collections.IList pair&&pair.Count>1&&pair[1]!=null) {
+            var ms=Convert.ToDouble(pair[1])/1000;
+            if(ms>=0&&ms<=60000)milliseconds=ms<1?0:(int)Math.Round(ms);
+            rtt=ms<1?Lang.Get("  ·  <1 мс"):"  ·  "+Math.Round(ms)+Lang.Get(" мс");
+        }
+        Hud?.UpdateRoute(Route,milliseconds);
+        Details=Route+rtt;
+        if(ev.TryGetValue("duplicating",out item)&&true.Equals(item)) Details+=Lang.Get("  ·  Дублирование");
+    }
+    void Stats() {
+        if(!File.Exists(In("stats")))return;
+        try {
+            using(var f=new FileStream(In("stats"),FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete)) {
+                if(f.Length<=statsPos)return;
+                f.Position=statsPos;
+                byte[] buf=new byte[Math.Min(f.Length-statsPos,65536)];
+                int count=f.Read(buf,0,buf.Length),start=0;
+                for(int i=0;i<count;i++)if(buf[i]==10) {
+                    var line=Encoding.UTF8.GetString(buf,start,i-start);
+                    start=i+1;
+                    try{UpdateRoute(json.Deserialize<Dictionary<string,object>>(line));}catch(ArgumentException){}
+                }
+                statsPos+=start;
+            }
+        }catch(IOException){}
+    }
+    internal void Tick() {
+        double now=clock.Elapsed.TotalSeconds;
+        if(test&&game!=null)Hud?.CheckDisplay();
+        if(!Stopping)LiveControls?.Pump();
+        if(!Stopping) {
+            while(output.TryDequeue(out string row)) {
+                var evt=json.Deserialize<Dictionary<string,object>>(row);
+                var status=(string)evt["status"];
+                if(status=="player"||status=="chat"||status=="rematch"||status=="grade"||status=="leave"){Hud?.Receive(status,evt);continue;}
+                if(status=="created") {
+                    string value=(string)evt["code"];
+                    if(!Valid(value))throw new InvalidDataException(Lang.Get("Сервер вернул неверный код."));
+                    Code=value;created=now;
+                }
+                if(status=="ready"){UpdateRoute(evt);Launch();}
+            }
+            if(game!=null&&!Alive(game)) {
+                int rc=game.ExitCode;
+                // The normal window exit is distinct from the GGPO timeout
+                // and from a window closed by Stop() on a master decision.
+                WindowClosed=rc==0;
+                Stop(rc==0?Lang.Get("Игра завершена."):Lang.Get("FBNeo закрылся с кодом ")+rc+".",rc!=0);
+            } else if(Online&&!Alive(net)) {
+                net.WaitForExit();
+                bool fail=game==null||net.ExitCode!=0;
+                Stop(fail?NetError():Lang.Get("Соединение закрыто."),fail);
+            } else if(game==null&&now>180)Stop(Lang.Get("Время подключения истекло."),true);
+            else if(game!=null&&Online){
+                Stats();
+                string message=Hud?.Pump(game);
+                if(message!=null)SendPeer(new {status="chat",text=message});
+            }
+        }
+        if(Stopping) {
+            if(!stopSignalled){
+                // Keep the room alive briefly if the emulator just wrote WIN.
+                if(now-stopAt<4 && AwaitScore?.Invoke()==true)return;
+                SignalStop();
+            }
+            if(Alive(net)&&now-stopAt>9)try{net.Kill();}catch(InvalidOperationException){}catch(System.ComponentModel.Win32Exception){}
+            // The bridge pumps GGPO until it consumes the stop file. Sending
+            // WM_CLOSE earlier can close its destination port mid-datagram.
+            // Read the terminal report asynchronously, without waiting on
+            // the dispatcher for endpoint teardown or the master's leave.
+            if(Alive(game)&&Alive(net)&&!UdpDrained()&&now-stopAt<=9)return;
+            if(Alive(game)&&(!closeSent||test&&now-stopAt>3)) {
+                try{game.Refresh();closeSent=game.CloseMainWindow();}catch(InvalidOperationException){}
+            }
+            Ended=!Alive(game)&&!Alive(net);
+        }
+    }
+    // Exercise the same path as the user closing the emulator window. The
+    // launcher must notice process exit and complete the match on its own.
+    internal bool CloseTestWindow(){
+        if(!test||Stopping||!Alive(game))return false;
+        game.Refresh();
+        return game.CloseMainWindow();
+    }
+    internal Func<bool> AwaitScore;
+    bool closeSent,stopSignalled,udpDrained;
+    bool UdpDrained(){
+        if(udpDrained)return true;
+        while(output.TryDequeue(out string row)){
+            try{
+                var message=json.Deserialize<Dictionary<string,object>>(row);
+                if(message!=null&&message.TryGetValue("status",out object status)&&
+                    (status as string=="stopped"||status as string=="closed")){
+                    udpDrained=true;
+                    break;
+                }
+            }catch(ArgumentException){}catch(InvalidOperationException){}
+        }
+        return udpDrained;
+    }
+    void SignalStop(){
+        // If the marker could not be written, retry on the next tick.
+        if(!Alive(net)){stopSignalled=true;return;}
+        try{File.WriteAllText(In("stop"),"");stopSignalled=true;}
+        catch(IOException){}catch(UnauthorizedAccessException){}
+    }
+    internal void Stop(string result=null,bool fail=false) {
+        if(Stopping)return;
+        Stopping=true; Result=result??Lang.Get("Комната закрыта.");Failed=fail;Code="";stopAt=clock.Elapsed.TotalSeconds;
+        if(AwaitScore==null)SignalStop();
+    }
+    public void Dispose() {
+        LiveControls?.Dispose();LiveControls=null;
+        Hud?.Dispose();game?.Dispose();net?.Dispose();
+        if(guard!=null){guard.ReleaseMutex();guard.Dispose();guard=null;}
+        if(!test)try{
+            foreach(string file in new[]{"stop","stats","feed.bin","winner.txt","winner.txt.next","winner.txt.next.tmp"})File.Delete(In(file));
+            Directory.Delete(temp,false);
+        }catch(IOException){}catch(UnauthorizedAccessException){}
+    }
+}
+}
