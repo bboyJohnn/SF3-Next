@@ -3,7 +3,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$Package,
-    [string]$Destination=(Join-Path (Split-Path -Parent $PSScriptRoot) 'build')
+    [string]$Destination=(Join-Path $PSScriptRoot 'build')
 )
 $ErrorActionPreference='Stop'
 $zip=(Get-Item -LiteralPath $Package).FullName

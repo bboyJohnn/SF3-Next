@@ -12,25 +12,27 @@ The ZIP supplies the matching emulator, network bridge, public relay certificate
 
 ## Build
 
-Use the [v0.9.63 source](https://github.com/bboyJohnn/SF3-Next/tree/v0.9.63) with the matching Windows ZIP. From the repository root in PowerShell, point `-Package` to your downloaded file and choose an output directory that does not exist yet.
+Run the following command from the root of the current checkout. The default output is a new `build` folder inside the repository. If it already exists, choose a new path with `-Destination`.
 
 ```powershell
-.\client\Build.ps1 -Package "$HOME\Downloads\SF3-Next-0.9.63-windows-x64.zip" -Destination .\build
+.\Build.ps1 -Package "$HOME\Downloads\SF3-Next-0.9.63-windows-x64.zip"
 ```
 
 Open `build\SF3-Next.exe` after the command succeeds. Keep the output folder together. You can build without any game files. To play, supply your own ROMs as described in the [player guide](../README.md#first-launch). Launching the rebuilt client uses the same Windows account storage as the regular client.
+
+The original [v0.9.63 tag](https://github.com/bboyJohnn/SF3-Next/tree/v0.9.63) predates the move to the repository root. If you checked out that tag, follow the [build instructions for the tag](https://github.com/bboyJohnn/SF3-Next/blob/v0.9.63/docs/BUILD.md).
 
 ## Source map
 
 | Path | Purpose |
 | --- | --- |
-| [client/bootstrap](../client/bootstrap) | Native launcher, Windows checks and application manifest |
-| [client/Main.xaml](../client/Main.xaml) and [client/App.cs](../client/App.cs) | Main window, navigation and application startup |
-| [client/languages](../client/languages) | Interface translations |
-| [client/LobbyWire.cs](../client/LobbyWire.cs) and [client/Session.cs](../client/Session.cs) | Desktop side of lobby communication and game sessions |
-| [client/ReleaseClient.cs](../client/ReleaseClient.cs) and [client/UpdateInstall.cs](../client/UpdateInstall.cs) | Release discovery, package validation and installation |
-| [client/Build.ps1](../client/Build.ps1) | Exact list of C# compilation inputs and resource handling |
+| [bootstrap](../bootstrap) | Native launcher, Windows checks and application manifest |
+| [Main.xaml](../Main.xaml) and [App.cs](../App.cs) | Main window, navigation and application startup |
+| [languages](../languages) | Interface translations |
+| [LobbyWire.cs](../LobbyWire.cs) and [Session.cs](../Session.cs) | Desktop side of lobby communication and game sessions |
+| [ReleaseClient.cs](../ReleaseClient.cs) and [UpdateInstall.cs](../UpdateInstall.cs) | Release discovery, package validation and installation |
+| [Build.ps1](../Build.ps1) | Exact list of C# compilation inputs and resource handling |
 
 Some C# files ending in `Test.cs` or `Tests.cs` define parts of the same window class as the release client. They are required compilation inputs. This build leaves the QA entry point disabled.
 
-The [MIT license](../LICENSE) covers original client code. The source also contains [Phosphor icons](../client/arcade/fill/LICENSE.txt) and [Tabler icons](../client/UI-NOTICES.txt) with their own MIT notices. Artwork, sound, fonts, the emulator, GGPO and other third-party components keep their own terms. See `NOTICE.md` and `licenses` inside the Windows package. Hosting software and deployment configuration are outside this checkout.
+The [MIT license](../LICENSE) covers original client code. The source also contains [Phosphor icons](../arcade/fill/LICENSE.txt) and [Tabler icons](../UI-NOTICES.txt) with their own MIT notices. Artwork, sound, fonts, the emulator, GGPO and other third-party components keep their own terms. See `NOTICE.md` and `licenses` inside the Windows package. Hosting software and deployment configuration are outside this checkout.

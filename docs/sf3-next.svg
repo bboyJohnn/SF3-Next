@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1120" height="196" viewBox="0 0 1120 196" role="img" aria-labelledby="title description">
   <title id="title">SF3 Next</title>
   <desc id="description">The red and ivory SF3 Next wordmark between blue and red arcade life bars.</desc>
-  <!-- The letterforms are the project's own paths from client/Build-Icon.ps1. -->
+  <!-- The letterforms are original SF3 Next artwork. -->
   <defs>
     <linearGradient id="warm" x2="0" y2="1">
       <stop stop-color="#ffbf69"/>
