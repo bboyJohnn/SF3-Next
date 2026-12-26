@@ -1,49 +1,85 @@
 <p align="center">
-  <img src="docs/sf3-next.svg" width="100%" alt="SF3 Next · Third Strike online">
+  <img src="docs/screenshots/home.png" width="100%" alt="SF3 Next home screen with the 3rd Strike banner, global chat and online players">
 </p>
 
 <h1 align="center">SF3 Next</h1>
-
 <p align="center">
-  A Windows client for <strong>Street Fighter III: 3rd Strike</strong>.<br>
-  Challenge a player, run a bracket or study your replays.
+  <strong>Street Fighter III: 3rd Strike</strong> for Windows x64<br>
+  Meet in global chat, play a ranked set or run an eight-table tournament.
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/bboyJohnn/SF3-Next/releases/latest">Download for Windows x64</a></strong>
-  &nbsp; · &nbsp; <a href="https://discord.gg/NkuJc5cvu">Join Discord</a>
+  <a href="https://github.com/bboyJohnn/SF3-Next/releases/download/v0.9.61/SF3-Next-0.9.61-windows-x64.zip"><strong>⬇ Download for Windows</strong></a>
+  &nbsp; · &nbsp; <a href="https://discord.gg/NkuJc5cvu"><strong>💬 Join Discord</strong></a>
   &nbsp; · &nbsp; <a href="https://github.com/bboyJohnn/SF3-Next/issues">Report a bug</a>
 </p>
 
-**Alpha · [0.9.57](https://github.com/bboyJohnn/SF3-Next/releases/tag/v0.9.57) · Windows x64**
+<p align="center"><sub>ALPHA &nbsp; / &nbsp; 0.9.61 GUIDE &nbsp; / &nbsp; FBNeo &nbsp; + &nbsp; GGPO rollback &nbsp; / &nbsp; Iroh over QUIC</sub></p>
 
-> [!TIP]
-> **Upgrading from 0.9.44?** Open SF3 Next and accept the update, or download the portable ZIP above. Update both players and spectators for live viewing and replay sharing.
+[First launch](#first-launch) · [Play](#play) · [Ranked sets](#ranked-sets) · [Tournaments](#tournaments) · [Training](#training) · [Replays](#replays) · [Account](#account) · [Help](#help) · [Credits](#credits)
 
-[First launch](#first-launch) · [Play](#play) · [Ranked sets](#ranked-sets) · [Tournaments](#tournaments) · [Training](#training) · [Replays](#replays) · [Account](#account) · [Help](#help) · [Source materials](#source-materials) · [Credits](#credits)
+> [!NOTE]
+> **New installation?** Download the Windows ZIP above and start `SF3-Next.exe`. The separate `-portable-x64.zip` asset is for older clients using the built-in updater. The screenshots show the 0.9.58 interface with sample players, messages and results.
 
 ## First launch
 
-Use **Windows 10 or 11 x64** with **.NET Framework 4.8 or later**. The portable client includes FBNeo, GGPO rollback and the Iroh network bridge. No separate Fightcade installation, Python, GitHub account or access token is required to play.
+Use **Windows 10 or 11 x64** with **.NET Framework 4.8 or later**. The portable ZIP includes the emulator and network software. You can play without a Fightcade installation, a GitHub account or developer tools.
 
-1. Open [Releases](https://github.com/bboyJohnn/SF3-Next/releases/latest). Under **Assets**, download the file ending in `-portable-x64.zip`.
-2. Extract **the entire client** to a writable folder. Keep the emulator, configuration, public certificate and licenses together.
-3. Put your own two game archives in `ROMs`, or point setup to a folder containing both. **Keep the game archives zipped.**
-4. Launch **`SF3-Next.exe`**, choose a nickname and let setup verify the files. Your first connection creates a player ID and opens global chat.
-5. After joining chat, open **Settings → Client → Back up account**.
+> [!IMPORTANT]
+> **Already playing?** Finish your match, back up your account and close extra windows. The in-app updater keeps your current folder layout. For the new single-launcher layout, extract the full Windows ZIP into a new, empty folder. Keep the same Windows account to retain your profile and local replays. Once your keys have migrated, use 0.9.61 or later.
+
+1. Download [**SF3-Next-0.9.61-windows-x64.zip**](https://github.com/bboyJohnn/SF3-Next/releases/download/v0.9.61/SF3-Next-0.9.61-windows-x64.zip). You can verify the ZIP against [SHA256SUMS.txt](https://github.com/bboyJohnn/SF3-Next/releases/download/v0.9.61/SHA256SUMS.txt).
+2. **Extract the entire ZIP** to a new folder you can write to. Never extract it over an older installation.
+3. Put your own **`sfiii3.zip`** and **`sfiii3nr1.zip`** in `ROMs`, or point the client to a folder containing both. Keep these two archives zipped.
+4. Run **`SF3-Next.exe`** in the top-level folder. It checks Windows and .NET before starting the client. Use this launcher every time.
+5. On first launch, choose a nickname and confirm your game folder. The client verifies the game files. Your first online connection creates a player ID and opens global chat.
+6. Open **Settings → Client → Back up account** before switching computers.
+
+<details>
+<summary><strong>📁 Where do the game files go?</strong></summary>
 
 ```text
 SF3 Next/
-├── SF3-Next.exe
-├── sf3-net.exe
+├── SF3-Next.exe              Launch here
+├── FILES-RU.md               Folder guide in Russian
+├── system/
+│   ├── client.exe            Client interface
+│   ├── sf3-net.exe           Network bridge
+│   └── server/
+│       └── relay/
+│           └── ca.der        Public relay certificate
 ├── emulator/
-│   └── sf3-fbneo.exe
+│   └── sf3-fbneo.exe         Game emulator
 └── ROMs/
-    ├── sfiii3.zip       ← parent set
-    └── sfiii3nr1.zip    ← Japan 990512, No CD
+    ├── sfiii3.zip            Parent set
+    └── sfiii3nr1.zip         Japan 990512, No CD
 ```
 
-This shows the files to look for. Keep the other folders from the ZIP too. The game itself is **not included**. The client verifies file contents as well as names. See `client/ROM.md` inside the ZIP for accepted sets and validation errors.
+Keep the other folders in the package too. See `FILES-RU.md` in the top-level folder for a Russian guide to settings, profiles and replays. Game ROMs are **not included**. The client checks file contents, so renaming another revision will fail. See `client/ROM.md` in the package for details.
+
+</details>
+
+### System check
+
+<table>
+<tr>
+<td width="51%" valign="top">
+
+**On a new PC** the client checks Windows, .NET, graphics, the emulator, the network bridge, the relay certificate and folder access.
+
+If something is missing, choose **Open link** to visit the suggested site. Install the component yourself, then select **Retry**. Restart the client if Windows asks you to.
+
+**Already playing?** Open **Settings → Client → Check system** to repeat the checks. ROM verification runs separately.
+
+</td>
+<td width="49%" align="center">
+<img src="docs/screenshots/system-check.png" alt="Example of a system check with missing .NET Framework and an optional DirectX library" width="100%">
+<br><sub>Example with simulated missing components</sub>
+</td>
+</tr>
+</table>
+
+Direct3D 11 is the default. Only the optional **Direct3D 9 Alt** renderer needs the legacy DirectX helper shown above. The client never installs system software for you.
 
 ## Play
 
@@ -83,13 +119,22 @@ In a match, **ping appears next to your opponent**. The rollback frame count and
 | **Client** | Language, account backup and local music. Add your own MP3s to `Music`. Playback pauses during matches. |
 | **Emulator** | Video, sound, emulation and keyboard or gamepad controls |
 
+<p align="center">
+  <img src="docs/screenshots/appearance.png" width="82%" alt="Appearance settings with themes, backgrounds and player list options">
+  <br><sub>Settings → Appearance · Customize the lobby without changing the game.</sub>
+</p>
+
 ## Ranked sets
+
+![Ranked matchmaking with the player count, search range and current ping limit](docs/screenshots/matchmaking.png)
+
+In this example, Maru has **8,126 Elo**. The search starts at 8,026–8,226 with an 80 ms ping limit. The range widens as the wait grows.
 
 Winning a **round** earns a round marker. Winning the required rounds earns a **game**. A ranked **set** is first to two games, or **FT2**. At 1–1, the next game decides the set if both players continue.
 
 Elo changes **after each scored ranked game**. Leaving between games preserves the results already earned. Closing the emulator during an active ranked game can count as a forfeit. A network interruption has a **15-second** recovery window.
 
-| D | C | B | A | S |
+| ⚪ D | 🟢 C | 🔵 B | 🟣 A | 🟡 S |
 | :---: | :---: | :---: | :---: | :---: |
 | Below 2,500 | 2,500–4,999 | 5,000–7,499 | 7,500–9,999 | 10,000+ |
 
@@ -100,6 +145,10 @@ Lobby results have their own win/loss record. Only ranked matchmaking changes El
 ## Tournaments
 
 **Tournaments** has a list and a calendar. Times follow the clock on your PC. Open an event to see the bracket, rules, entrants and chat. Tournament results are separate from ranked Elo.
+
+![Midnight Arcade Cup bracket with a live semifinal, a held match and player chat](docs/screenshots/bracket.png)
+
+**Reading the bracket** · In the example above, CrossCounter and Arcade are tied 1–1 on Table 1. Onyx and Maru are on hold. Select **My match** to find your pairing or **Full bracket** to see how the winners and losers advance.
 
 ### Enter an event
 
@@ -127,7 +176,14 @@ Choose random or Elo seeding, **one to eight tables**, and FT1, FT2, FT3, FT5 or
 
 Checked-in competitors and spectators use separate chats. The profile shows podium finishes. Open **All events** for placements and choose **Pin to profile** to feature one of your events.
 
+<p align="center">
+  <img src="docs/screenshots/podium.png" width="82%" alt="The tournament podium with the winner in the center and the other two medalists">
+  <br><sub>Midnight Arcade Cup · Final standings</sub>
+</p>
+
 ## Training
+
+![Training settings for Ryu against Ken, with dummy defense and hotkeys](docs/screenshots/training.png)
 
 In **Settings → Emulator → Controls**, choose a keyboard or gamepad, map your buttons and save a named preset. Use **Training** to choose a fighter, dummy, Super Arts and stage. Save the setup to repeat the same drill later.
 
@@ -137,10 +193,14 @@ In **Settings → Emulator → Controls**, choose a keyboard or gamepad, map you
 | <kbd>F3</kbd> | Reset the round |
 | <kbd>F4</kbd> | Return to character and Super Art selection |
 | <kbd>F5</kbd> | Open FBNeo input settings |
+| <kbd>F6</kbd> / <kbd>F7</kbd> | Record or play a sequence |
+| <kbd>F8</kbd> | Switch recording slots |
+| <kbd>F9</kbd> / <kbd>F11</kbd> | Show hitboxes or input history |
 
 To edit bindings in FBNeo, launch a game from SF3 Next, press <kbd>F5</kbd> and leave **Auto-save input mapping** enabled. Close the emulator normally to import your changes. Existing named presets stay intact. Save a preset in **Controls** to recall those bindings when reconnecting the controller. Spectating and replay playback skip this import.
 
-For a quick drill, set the dummy to block and test whether a string leaves a gap. Reset with <kbd>F3</kbd> between attempts.
+> [!TIP]
+> **Try a combo check.** Set the dummy to block after the first hit. If the dummy blocks the next attack, there’s a gap in your string. Reset with <kbd>F3</kbd> and try a different timing.
 
 ## Replays
 
@@ -152,6 +212,8 @@ The room service keeps match results and replay references with checksums. **Rep
 
 ## Account
 
+**Account migration since 0.9.60** · Close older copies of SF3 Next before opening the new client. On first launch the client moves existing account keys from `%LOCALAPPDATA%\SF3Next\relay-test` to `%LOCALAPPDATA%\SF3Next\profiles`. If interrupted, start the new client again. If two different keys share a filename, both are preserved and sign-in is paused. Check your backups before making any changes. Versions before 0.9.60 still look in the old folder. Use 0.9.61 or later for online play.
+
 Your nickname can change. Your player ID stays tied to a private key in your Windows profile. Sharing your public ID is enough to identify you. Keep the key and backups private.
 
 1. Open **Settings → Client → Back up account** and choose a unique password of at least 12 characters.
@@ -161,6 +223,13 @@ Your nickname can change. Your player ID stays tied to a private key in your Win
 The server stores profile data, tournament entries, match results, rating history, friend requests and private messages. Private messages are **not end-to-end encrypted**. Direct connections, including network checks, may expose your IP address to another player. A relay can forward encrypted traffic.
 
 ## Help
+
+<details>
+<summary><strong>The client does not open on a new PC</strong></summary>
+
+Run `SF3-Next.exe` from the top-level folder to check Windows and .NET. Get the [Microsoft .NET Framework 4.8 Runtime](https://dotnet.microsoft.com/en-us/download/dotnet-framework/net48) if prompted. If `system/client.exe` or another component is missing, extract the full ZIP into a new, empty folder.
+
+</details>
 
 <details>
 <summary><strong>Setup cannot verify the game</strong></summary>
@@ -179,7 +248,7 @@ Open **Settings → Client → Network diagnostics** to check the lobby and rela
 <details>
 <summary><strong>The update check failed</strong></summary>
 
-The client checks public GitHub Releases at startup. You can still open the client if GitHub is unavailable. Retry from Settings or download the full portable ZIP. Before installing, back up your account, finish any match and close extra client windows.
+The client checks public GitHub Releases at startup. You can still open the client if GitHub is unavailable. Retry from Settings. To move from an older version to 0.9.61, use the [fresh installation steps](#first-launch).
 
 </details>
 
@@ -192,7 +261,7 @@ The client checks public GitHub Releases at startup. You can still open the clie
 
 ## Source materials
 
-GitHub’s automatic **Source code** downloads contain the repository files. For the Windows client, download the **portable x64 ZIP** under [Releases](https://github.com/bboyJohnn/SF3-Next/releases/latest).
+GitHub’s automatic **Source code** downloads contain the repository files. The Windows package for this guide is `SF3-Next-0.9.61-windows-x64.zip`.
 
 - **Fresh install** — Find the corresponding FBNeo, GGPO and network source materials in `licenses/SF3-Sources.zip` inside the portable package.
 - **After an in-app update** — The archive on disk may belong to your previous version. Open **Settings**, find the licenses and sources panel and export the archive embedded in your running client.
@@ -204,7 +273,7 @@ SF3 Next is an independent fan project, unaffiliated with Capcom. Game names, ar
 See `LICENSE`, `NOTICE.md` and the `licenses` folder in the portable package for component credits and license terms.
 
 <p align="center">
-  <a href="https://github.com/bboyJohnn/SF3-Next/releases/latest"><strong>Download SF3 Next</strong></a>
+  <a href="#sf3-next">↑ Back to top</a> &nbsp; · &nbsp; <a href="https://github.com/bboyJohnn/SF3-Next/releases/download/v0.9.61/SF3-Next-0.9.61-windows-x64.zip"><strong>Download SF3 Next</strong></a>
   &nbsp; · &nbsp; <a href="https://discord.gg/NkuJc5cvu">Join Discord</a>
   &nbsp; · &nbsp; <a href="https://github.com/bboyJohnn/SF3-Next/issues">Report a bug</a>
 </p>
