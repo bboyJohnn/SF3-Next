@@ -93,6 +93,10 @@ internal sealed class StartupProfile : IDisposable {
                 // Atomic publication without replacing any existing player key.
                 File.Move(temp,dest);
                 Failure=null;
+                // Failed video setup must never invalidate a successfully created key.
+                try { EmulatorOptions.InitializeNewProfile(Path.Combine(Session.Local,"standalone")); }
+                catch(Exception e)when(e is IOException||e is UnauthorizedAccessException||
+                    e is System.Security.SecurityException){System.Diagnostics.Trace.TraceWarning("SF3 Next: video settings unavailable.");}
             }finally{
                 if(File.Exists(temp))File.Delete(temp);
             }

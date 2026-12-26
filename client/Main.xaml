@@ -196,7 +196,7 @@
    </Grid>
  </StackPanel>
  <StackPanel x:Name="AppearanceOptions" Margin="24,18">
-   <TextBlock Style="{StaticResource Label}" Text="SF3 NEXT    /    0.9.61"/>
+   <TextBlock Style="{StaticResource Label}" Text="SF3 NEXT    /    0.9.62"/>
    <TextBlock Style="{StaticResource Title}" Text="Оформление" FontSize="20" Margin="0,2,0,14"/>
    <StackPanel Margin="0,0,0,12">
     <DockPanel Margin="0,0,0,5">
@@ -250,7 +250,7 @@
     </StackPanel>
  </StackPanel>
  <StackPanel x:Name="LauncherOptions">
-   <TextBlock Style="{StaticResource Label}" Text="SF3 NEXT    /    0.9.61"/>
+   <TextBlock Style="{StaticResource Label}" Text="SF3 NEXT    /    0.9.62"/>
    <TextBlock Style="{StaticResource Title}" Text="Настройки" Margin="0,3,0,13"/>
    <StackPanel x:Name="LanguagePanel" Margin="0,0,0,12"/>
    <Border Background="{DynamicResource PaletteCanvas}" BorderBrush="{DynamicResource PaletteHover}" BorderThickness="1" CornerRadius="7" Padding="16,8,16,16" Margin="0,6,0,8"><StackPanel><DockPanel MinHeight="44">

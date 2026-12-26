@@ -1,6 +1,6 @@
 # Building the SF3 Next desktop client
 
-This checkout contains the Windows launcher and the WPF client for **0.9.61**. To play without compiling, use the [Windows download](https://github.com/bboyJohnn/SF3-Next/releases/download/v0.9.61/SF3-Next-0.9.61-windows-x64.zip) and the [first launch guide](../README.md#first-launch).
+The **main** branch builds the **0.9.62 development client**. New profiles start with the CRT 3×3 preset. Existing profiles keep their settings. For the exact launcher and client sources used by the published 0.9.61 build, use [the 0.9.61 source snapshot](https://github.com/bboyJohnn/SF3-Next/tree/cb7fcf7a6c4bed68f95adb46ec021eb8ae007e6a). To play without compiling, use the [Windows download](https://github.com/bboyJohnn/SF3-Next/releases/download/v0.9.61/SF3-Next-0.9.61-windows-x64.zip) and the [first launch guide](../README.md#first-launch).
 
 ## What the build needs
 
@@ -12,7 +12,7 @@ The ZIP supplies the matching emulator, network bridge, public relay certificate
 
 ## Build
 
-Use the **main** branch. The v0.9.61 release tag predates this source publication. From the repository root in PowerShell, point `-Package` to your downloaded file and choose an output directory that does not exist yet.
+Both source versions use the 0.9.61 ZIP for companion files, including its player guide. The v0.9.61 release tag predates the client source publication. From the repository root in PowerShell, point `-Package` to your downloaded file and choose an output directory that does not exist yet.
 
 ```powershell
 .\client\Build.ps1 -Package "$HOME\Downloads\SF3-Next-0.9.61-windows-x64.zip" -Destination .\build

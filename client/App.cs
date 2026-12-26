@@ -20,8 +20,8 @@ using Microsoft.Win32;
 #if SF3_QA
 [assembly: AssemblyMetadata("SF3_QA","1")]
 #endif
-[assembly: AssemblyVersion("0.9.61.0")]
-[assembly: AssemblyFileVersion("0.9.61.0")]
+[assembly: AssemblyVersion("0.9.62.0")]
+[assembly: AssemblyFileVersion("0.9.62.0")]
 namespace Next {
 internal sealed partial class Shell : Window {
     readonly FrameworkElement ui;

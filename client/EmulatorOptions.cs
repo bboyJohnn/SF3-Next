@@ -199,6 +199,18 @@ internal sealed class EmulatorOptions {
         foreach(var f in Fields)this[f.Id]=f.Default;
         Layout(1,0);Layout(2,1);
     }
+    // Video settings are shared by all sessions under one Windows account.
+    // Seed only a new local account, never an old FBNeo setup or a restored key.
+    internal static void InitializeNewProfile(string root){
+        WithSettingsLock(()=>{
+            Folder(root);
+            string settings=SettingsFile(root);
+            if(File.Exists(settings)||Directory.EnumerateDirectories(root).Any(p=>File.Exists(AppFile(p))))return;
+            var options=Stored(settings);
+            options.Preset(3); // The same CRT 3x3 preset as Settings > Emulator > Video.
+            options.SaveChanges();
+        });
+    }
     internal void Preset(int n){
         if(n<0||n>3)throw new ArgumentOutOfRangeException(nameof(n));
         this["nVidSelect"]=0;this["aspect"]=0;

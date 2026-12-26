@@ -261,7 +261,7 @@ The client checks public GitHub Releases at startup. You can still open the clie
 
 ## Source materials
 
-The [desktop client source](client) is on the **main** branch under the [MIT license](LICENSE). See [Build the Windows client](docs/BUILD.md) for the launcher, WPF interface and build instructions. The build uses the matching Windows ZIP for resources and companion programs. The v0.9.61 tag predates the client source publication.
+The [0.9.61 client source](https://github.com/bboyJohnn/SF3-Next/tree/cb7fcf7a6c4bed68f95adb46ec021eb8ae007e6a) matches the Windows download above. The [main branch](client) contains the 0.9.62 development client, which starts new profiles with the CRT 3×3 video preset. See [Build the Windows client](docs/BUILD.md) for instructions and the [MIT license](LICENSE) for the original code.
 
 - **Fresh install** — Find the corresponding FBNeo, GGPO and network source materials in `licenses/SF3-Sources.zip` inside the portable package.
 - **After an in-app update** — The archive on disk may belong to your previous version. Open **Settings**, find the licenses and sources panel and export the archive embedded in your running client.
