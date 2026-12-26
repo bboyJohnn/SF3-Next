@@ -9,14 +9,14 @@ $ErrorActionPreference='Stop'
 $zip=(Get-Item -LiteralPath $Package).FullName
 $dest=$ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Destination)
 if(Test-Path -LiteralPath $dest){throw 'Choose a new output directory. Never build over an installation.'}
-$expected='c5ad133979dded2fb84a29302859fe98938e09d6a05ff3d53796c422e440c1e9'
+$expected='dcc0b97fc7a7939134529308bc9ee1af8e427883956dd0e67ac30851d66dd053'
 
 # Never run or load code from the input package. Reuse its resources and
 # original third-party components, including all their license notices.
 $inputFile=[IO.File]::OpenRead($zip)
 try {
     if((Get-FileHash -InputStream $inputFile -Algorithm SHA256).Hash -ne $expected){
-        throw 'Expected the unmodified SF3-Next-0.9.62-windows-x64.zip. Check its SHA-256.'
+        throw 'Expected the unmodified SF3-Next-0.9.63-windows-x64.zip. Check its SHA-256.'
     }
     $inputFile.Position=0
     $archive=[IO.Compression.ZipArchive]::new($inputFile,[IO.Compression.ZipArchiveMode]::Read)

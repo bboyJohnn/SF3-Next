@@ -334,12 +334,17 @@ internal static class UpdateInstall {
         WriteNew(path,string.Join(" ",fields));
         File.Move(path,Path.Combine(root,Journal)); // Atomic. Never overwrite another transaction.
     }
-    static void Recover(string root,string marker){
+    static bool StageName(string leaf)=>Regex.IsMatch(leaf,@"\A\.sf3-update-[0-9a-f]{32}\z");
+    static string[] ReadRecord(string marker){
         Regular(marker,false);
         Require(new FileInfo(marker).Length<=1024);
         var parts=File.ReadAllText(marker).Split(' ');
-        Require(parts.Length==2+Names.Length*2 && Regex.IsMatch(parts[0],@"\A\.sf3-update-[0-9a-f]{32}\z")
+        Require(parts.Length==2+Names.Length*2 && StageName(parts[0])
             && (parts[1]=="0" || parts[1]=="1"));
+        return parts;
+    }
+    static bool Recover(string root,string marker){
+        var parts=ReadRecord(marker);
         string stage=Path.Combine(root,parts[0]),backup=Path.Combine(stage,"backup");
         Regular(stage,true);Regular(backup,true);
         bool legacy=parts[1]=="1";
@@ -373,42 +378,187 @@ internal static class UpdateInstall {
             }
             if(rollBack && legacy && i==Emulator)File.Move(target,original);
         }
-        File.Delete(marker);
+        if(rollBack)File.Delete(marker);
+        else File.Move(marker,Path.Combine(stage,Receipt));
+        return rollBack;
     }
-    // Older launchers also replace only the three binaries. Reconcile their
-    // rows on the first new launch. Keep every other shipped hash intact, even
-    // for locally edited configs. Do not bless arbitrary local executables.
-    static void RefreshManifest(string root){
+    const string Guide = "FILES-RU.md";
+    const string Receipt = "commit.done";
+
+    // Stock guides shipped with 0.9.59 through 0.9.62. A local manifest
+    // alone must never authorize removal of a player's edited document.
+    static readonly string[] StockGuides={
+        "E3CEDC51E60A0A81DAAAE8C660A5CD6BB27B45B85BA3585B6A0C5F2DA1A41F33",
+        "0CB340FECC5DF731091544EF9413C42D8C126ECA2EEB9ED89A5F4E2E8C922D24",
+        "CD8858762A2152DCDF2075830462F19CE5233F1002AEDA543190B8116397ED51",
+        "93311BA2E03132FFFB124FEC7A920012C78E8571F346AE3CF729C7CEE630A2EF",
+    };
+    static void RetireGuide(string root,string line){
+        string path=Path.Combine(root,Guide);
+        if(!File.Exists(path))return;
+        string digest=line.Substring(0,64).ToUpperInvariant();
+        if(StockGuides.Contains(digest) && HashFile(path)==digest)File.Delete(path);
+    }
+
+    // Only the known files in a single transaction are eligible. No recursive
+    // removal, no arbitrary names from a journal and no traversal of links.
+    static bool Only(string dir,params string[] names){
+        Regular(dir,true);
+        return Directory.EnumerateFileSystemEntries(dir).All(x=>
+            names.Contains(Path.GetFileName(x),StringComparer.Ordinal)
+            && (File.GetAttributes(x)&FileAttributes.ReparsePoint)==0);
+    }
+    static bool MatchesBackup(string stage,string[] old,bool legacy,bool resume){
+        string backup=Path.Combine(stage,"backup"),helper=Path.Combine(stage,Helper);
+        if(!Only(stage,Helper,"backup",Receipt))return false;
+        int last=Names.Length-1;
+        if(!resume || File.Exists(helper)){
+            if(HashFile(helper)!=old[last])return false;
+        }
+        if(resume && !Directory.Exists(backup))return !File.Exists(backup);
+        if(InSystem){
+            if(!Only(backup,"SF3-Next.exe","system","emulator"))return false;
+            if(Directory.Exists(SystemDir(backup))&&!Only(SystemDir(backup),Client,"sf3-net.exe"))return false;
+        }else if(!Only(backup,Client,"sf3-net.exe",legacy?LegacyEmulator:"emulator"))return false;
+        string emu=Path.GetDirectoryName(Target(backup,Emulator));
+        if(!legacy && Directory.Exists(emu) && !Only(emu,LegacyEmulator))return false;
+        for(int i=0;i<Names.Length;i++){
+            string copy=Installed(backup,i,legacy);
+            if(resume && !File.Exists(copy) && !Directory.Exists(copy))continue;
+            if(HashFile(copy)!=old[i])return false;
+        }
+        return true;
+    }
+    static bool MaintenanceError(Exception e)=> e is IOException || e is UnauthorizedAccessException ||
+        e is InvalidDataException || e is System.Security.SecurityException;
+
+    // 0.9.62 removes its journal just before releasing the install mutex.
+    // Bind one complete backup to the previous manifest BEFORE rewriting it.
+    static void AdoptPrevious(string[] stages,string[] old,string[] current,bool legacy){
+        if(old.Last()==current.Last() || old.Any(x=>x==null))return;
+        string match=null;
+        foreach(string stage in stages){
+            try{
+                bool matches=false;
+                RetryBusy(()=>matches=MatchesBackup(stage,old,legacy,false));
+                if(!matches)continue;
+                if(match!=null || File.Exists(Path.Combine(stage,Receipt)))return;
+                match=stage;
+            }catch(FileNotFoundException){continue;}
+            catch(DirectoryNotFoundException){continue;}
+            catch(InvalidDataException){continue;}
+        }
+        if(match==null)return;
+        var fields=new[]{Path.GetFileName(match),legacy?"1":"0"}.Concat(old).Concat(current);
+        Regular(match,true);
+        string temporary=Path.Combine(match,Path.GetRandomFileName());
+        WriteNew(temporary,string.Join(" ",fields));
+        try{File.Move(temporary,Path.Combine(match,Receipt));}
+        finally{if(File.Exists(temporary))File.Delete(temporary);}
+    }
+    static void FinishCleanup(string stage,string[] current){
+        Regular(stage,true);
+        string done=Path.Combine(stage,Receipt);
+        if(!File.Exists(done))return;
+        var record=ReadRecord(done);
+        Require(record[0]==Path.GetFileName(stage));
+        bool legacy=record[1]=="1";
+        Require(!InSystem || !legacy);
+        var old=record.Skip(2).Take(Names.Length).Select(Normalize).ToArray();
+        if(old.Last()==current.Last() || !record.Skip(2+Names.Length).SequenceEqual(current))return;
+        if(!MatchesBackup(stage,old,legacy,true))return;
+        string backup=Path.Combine(stage,"backup");
+        // The helper may still have its executable mapped just after releasing
+        // the mutex. Do this first; keep the receipt until all deletes succeed.
+        string helper=Path.Combine(stage,Helper);
+        for(int n=0;;n++){
+            try{
+                Regular(stage,true);
+                if(File.Exists(helper)){
+                    Require(HashFile(helper)==old.Last());
+                    File.Delete(helper);
+                }
+                break;
+            }
+            catch(Exception e)when(n<20 && (FileBusy(e)||e is UnauthorizedAccessException)){
+                System.Threading.Thread.Sleep(50);
+            }
+        }
+        Regular(stage,true);
+        if(Directory.Exists(backup)){
+            for(int i=0;i<Names.Length;i++){
+                Regular(stage,true);Regular(backup,true);
+                string file=Installed(backup,i,legacy);
+                if(!File.Exists(file))continue;
+                Regular(Path.GetDirectoryName(file),true);
+                Require(HashFile(file)==old[i]);
+                File.Delete(file);
+            }
+            Regular(stage,true);Regular(backup,true);
+            string emu=Path.GetDirectoryName(Target(backup,Emulator));
+            if(!legacy && Directory.Exists(emu))Directory.Delete(emu,false);
+            if(InSystem && Directory.Exists(SystemDir(backup)))Directory.Delete(SystemDir(backup),false);
+            Directory.Delete(backup,false);
+        }
+        Regular(stage,true);
+        Require(ReadRecord(done).SequenceEqual(record));
+        File.Delete(done);
+        Directory.Delete(stage,false);
+    }
+    static void FinalizeUpdate(string root){
         string file=Path.Combine(root,Manifest);
-        // A rolled-back legacy install still has its original flat layout.
-        // Leave its existing manifest unchanged until migration commits.
-        if(!File.Exists(file)||!File.Exists(Target(root,Emulator)))return;
-        Regular(file,false);
-        Require(new FileInfo(file).Length<=MiB);
-        var lines=File.ReadAllLines(file);
-        var hashes=Embedded(HashFile(Self));
-        if(hashes==null)return;
-        var seen=new bool[Names.Length];
-        bool changed=false;
-        for(int n=0;n<lines.Length;n++){
+        if(!File.Exists(Target(root,Emulator)))return;
+        var stages=Directory.GetDirectories(root,Prefix+"*").Where(x=>StageName(Path.GetFileName(x))).ToArray();
+        if(stages.Length==0)return;
+        string[] lines=null;
+        if(File.Exists(file)){
+            Regular(file,false);
+            Require(new FileInfo(file).Length<=MiB);
+            lines=File.ReadAllLines(file);
+        }
+        var rows=Enumerable.Repeat(-1,Names.Length).ToArray();
+        var old=new string[Names.Length];
+        int guide=-1;
+        bool legacy=false;
+        for(int n=0;lines!=null && n<lines.Length;n++){
             string line=lines[n];
             if(line.Length<=66 || line.Substring(64,2)!="  ")continue;
             string name=line.Substring(66);
+            if(Same(name,Guide)){Require(guide<0);guide=n;continue;}
             int i=Same(name,LegacyEmulator)?Emulator:Array.FindIndex(Names,s=>Same(s,name));
             if(i<0)continue;
-            Require(!seen[i]);seen[i]=true;
-            if(!Same(line.Substring(0,64),hashes[i]) || name!=Names[i]){
-                changed=true;
-                lines[n]=hashes[i]+"  "+Names[i];
-            }
+            Require(rows[i]<0);
+            rows[i]=n;
+            old[i]=Normalize(line.Substring(0,64));
+            if(Same(name,LegacyEmulator))legacy=true;
         }
-        if(!changed || !seen.All(v=>v))return;
+        Require(!InSystem || !legacy);
+        bool hasReceipt=stages.Any(x=>(File.GetAttributes(x)&FileAttributes.ReparsePoint)==0 &&
+            File.Exists(Path.Combine(x,Receipt)));
+        if(!hasReceipt && old.Any(x=>x==null))return;
+        string selfHash=HashFile(Self);
+        bool changing=old.Last()!=selfHash && old.All(x=>x!=null);
+        if(!changing && !hasReceipt)return;
+        var hashes=Embedded(selfHash);
+        if(hashes==null)return;
         Regular(Path.GetDirectoryName(Target(root,Emulator)),true);
         for(int i=0;i<Names.Length-1;i++)Require(HashFile(Target(root,i))==hashes[i]);
-        string temp=Path.Combine(root,Path.GetRandomFileName());
-        WriteNew(temp,string.Join(Environment.NewLine,lines)+Environment.NewLine);
-        try{File.Replace(temp,file,null);}
-        finally{if(File.Exists(temp))File.Delete(temp);}
+        if(changing){
+            AdoptPrevious(stages,old,hashes,legacy);
+            for(int i=0;i<Names.Length;i++)lines[rows[i]]=hashes[i]+"  "+Names[i];
+            if(guide>=0){
+                RetireGuide(root,lines[guide]);
+                lines=lines.Where((_,index)=>index!=guide).ToArray();
+            }
+            string temp=Path.Combine(root,Path.GetRandomFileName());
+            WriteNew(temp,string.Join(Environment.NewLine,lines)+Environment.NewLine);
+            try{File.Replace(temp,file,null);}
+            finally{if(File.Exists(temp))File.Delete(temp);}
+        }
+        foreach(string stage in stages){
+            try{FinishCleanup(stage,hashes);}
+            catch(Exception e)when(MaintenanceError(e)){} // Still busy or not ours. Retry next launch.
+        }
     }
     static void OnStartup(){
         if(!Same(Path.GetFileName(Self),Client))return;
@@ -418,8 +568,13 @@ internal static class UpdateInstall {
         for(var d=new DirectoryInfo(root);d!=null;d=d.Parent)Regular(d.FullName,true);
         if(InSystem)Regular(SystemDir(root),true);
         WithInstallLock(root,()=>{
-            RetryBusy(()=>{if(File.Exists(marker))Recover(root,marker);});
-            RetryBusy(()=>RefreshManifest(root));
+            bool rolledBack=false;
+            RetryBusy(()=>{if(File.Exists(marker))rolledBack=Recover(root,marker);});
+            if(rolledBack)return;
+            // Maintenance is retryable. A read-only guide or locked backup
+            // must not prevent a verified client from opening.
+            try{RetryBusy(()=>FinalizeUpdate(root));}
+            catch(Exception e)when(MaintenanceError(e)){}
         });
     }
     static void Install(string root,Package p) {
@@ -529,7 +684,11 @@ internal static class UpdateInstall {
             throw new IOException((restored?"Предыдущая версия сохранена.":"Не удалось восстановить все файлы. Резервная копия находится в "+backup)+
                 Environment.NewLine+failure.Message,failure);
         }
-        File.Delete(Path.Combine(root,Journal));
+#if INSTALL_TEST
+        foreach(string probe in new[]{"test-ready-replace","test-busy","test-continue"})
+            File.Delete(Path.Combine(p.Stage,probe));
+#endif
+        File.Move(Path.Combine(root,Journal),Path.Combine(p.Stage,Receipt));
     }
     internal static bool Handle(string[] args) {
         if(args==null || args.Length==0 || args[0]!="--apply-update"){
@@ -541,7 +700,7 @@ internal static class UpdateInstall {
             Require(args.Length==1 && Same(Path.GetFileName(Self),Helper));
             Require(GetNamedPipeServerProcessId(GetStdHandle(-11),out sender));
             string stage=Home,leaf=Path.GetFileName(stage);
-            Require(Regex.IsMatch(leaf,@"\A\.sf3-update-[0-9a-f]{32}\z"));
+            Require(StageName(leaf));
             string nonce=leaf.Substring(Prefix.Length);
             var root=Directory.GetParent(stage).FullName;
             CheckInstallation(root);
