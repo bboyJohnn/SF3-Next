@@ -9,12 +9,12 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/bboyJohnn/SF3-Next/releases/download/v0.9.61/SF3-Next-0.9.61-windows-x64.zip"><strong>⬇ Download for Windows</strong></a>
+  <a href="https://github.com/bboyJohnn/SF3-Next/releases/download/v0.9.62/SF3-Next-0.9.62-windows-x64.zip"><strong>⬇ Download for Windows</strong></a>
   &nbsp; · &nbsp; <a href="https://discord.gg/NkuJc5cvu"><strong>💬 Join Discord</strong></a>
   &nbsp; · &nbsp; <a href="https://github.com/bboyJohnn/SF3-Next/issues">Report a bug</a>
 </p>
 
-<p align="center"><sub>ALPHA &nbsp; / &nbsp; 0.9.61 GUIDE &nbsp; / &nbsp; FBNeo &nbsp; + &nbsp; GGPO rollback &nbsp; / &nbsp; Iroh over QUIC</sub></p>
+<p align="center"><sub>ALPHA &nbsp; / &nbsp; 0.9.62 GUIDE &nbsp; / &nbsp; FBNeo &nbsp; + &nbsp; GGPO rollback &nbsp; / &nbsp; Iroh over QUIC</sub></p>
 
 [First launch](#first-launch) · [Play](#play) · [Ranked sets](#ranked-sets) · [Tournaments](#tournaments) · [Training](#training) · [Replays](#replays) · [Account](#account) · [Help](#help) · [Source](#source-materials) · [Credits](#credits)
 
@@ -23,12 +23,14 @@
 
 ## First launch
 
+**New in 0.9.62** · A new profile on a clean installation starts with **CRT 3×3**. You can switch presets under **Settings → Emulator → Video**. If you already have FBNeo settings, the client leaves them in place.
+
 Use **Windows 10 or 11 x64** with **.NET Framework 4.8 or later**. The portable ZIP includes the emulator and network software. You can play without a Fightcade installation, a GitHub account or developer tools.
 
 > [!IMPORTANT]
-> **Already playing?** Finish your match, back up your account and close extra windows. The in-app updater keeps your current folder layout. For the new single-launcher layout, extract the full Windows ZIP into a new, empty folder. Keep the same Windows account to retain your profile and local replays. Once your keys have migrated, use 0.9.61 or later.
+> **Already playing?** Finish your match, back up your account and close extra windows. Choose **Update and restart** in SF3 Next. Your current video preset, controls, account and folder layout stay in place. For the new single-launcher layout, extract the full Windows ZIP into a new, empty folder. Keep the same Windows account to retain your profile and local replays. Once your keys have migrated, use 0.9.61 or later.
 
-1. Download [**SF3-Next-0.9.61-windows-x64.zip**](https://github.com/bboyJohnn/SF3-Next/releases/download/v0.9.61/SF3-Next-0.9.61-windows-x64.zip). You can verify the ZIP against [SHA256SUMS.txt](https://github.com/bboyJohnn/SF3-Next/releases/download/v0.9.61/SHA256SUMS.txt).
+1. Download [**SF3-Next-0.9.62-windows-x64.zip**](https://github.com/bboyJohnn/SF3-Next/releases/download/v0.9.62/SF3-Next-0.9.62-windows-x64.zip). You can verify the ZIP against [SHA256SUMS.txt](https://github.com/bboyJohnn/SF3-Next/releases/download/v0.9.62/SHA256SUMS.txt).
 2. **Extract the entire ZIP** to a new folder you can write to. Never extract it over an older installation.
 3. Put your own **`sfiii3.zip`** and **`sfiii3nr1.zip`** in `ROMs`, or point the client to a folder containing both. Keep these two archives zipped.
 4. Run **`SF3-Next.exe`** in the top-level folder. It checks Windows and .NET before starting the client. Use this launcher every time.
@@ -248,7 +250,7 @@ Open **Settings → Client → Network diagnostics** to check the lobby and rela
 <details>
 <summary><strong>The update check failed</strong></summary>
 
-The client checks public GitHub Releases at startup. You can still open the client if GitHub is unavailable. Retry from Settings. To move from an older version to 0.9.61, use the [fresh installation steps](#first-launch).
+The client checks public GitHub Releases at startup. You can still open the client if GitHub is unavailable. Retry from Settings. If the built-in update is unavailable, follow the [fresh installation steps](#first-launch).
 
 </details>
 
@@ -261,7 +263,7 @@ The client checks public GitHub Releases at startup. You can still open the clie
 
 ## Source materials
 
-The [0.9.61 client source](https://github.com/bboyJohnn/SF3-Next/tree/cb7fcf7a6c4bed68f95adb46ec021eb8ae007e6a) matches the Windows download above. The [main branch](client) contains the 0.9.62 development client, which starts new profiles with the CRT 3×3 video preset. See [Build the Windows client](docs/BUILD.md) for instructions and the [MIT license](LICENSE) for the original code.
+The [0.9.62 client source](https://github.com/bboyJohnn/SF3-Next/tree/v0.9.62/client) matches the Windows download above. See [Build the Windows client](docs/BUILD.md) for instructions and the [MIT license](LICENSE) for the original code.
 
 - **Fresh install** — Find the corresponding FBNeo, GGPO and network source materials in `licenses/SF3-Sources.zip` inside the portable package.
 - **After an in-app update** — The archive on disk may belong to your previous version. Open **Settings**, find the licenses and sources panel and export the archive embedded in your running client.
@@ -273,7 +275,7 @@ SF3 Next is an independent fan project, unaffiliated with Capcom. Game names, ar
 See `LICENSE`, `NOTICE.md` and the `licenses` folder in the portable package for component credits and license terms.
 
 <p align="center">
-  <a href="#sf3-next">↑ Back to top</a> &nbsp; · &nbsp; <a href="https://github.com/bboyJohnn/SF3-Next/releases/download/v0.9.61/SF3-Next-0.9.61-windows-x64.zip"><strong>Download SF3 Next</strong></a>
+  <a href="#sf3-next">↑ Back to top</a> &nbsp; · &nbsp; <a href="https://github.com/bboyJohnn/SF3-Next/releases/download/v0.9.62/SF3-Next-0.9.62-windows-x64.zip"><strong>Download SF3 Next</strong></a>
   &nbsp; · &nbsp; <a href="https://discord.gg/NkuJc5cvu">Join Discord</a>
   &nbsp; · &nbsp; <a href="https://github.com/bboyJohnn/SF3-Next/issues">Report a bug</a>
 </p>
