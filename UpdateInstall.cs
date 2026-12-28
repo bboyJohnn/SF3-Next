@@ -294,8 +294,35 @@ internal static class UpdateInstall {
     // touching the first file. Never run or trust code named by a journal.
     const string Journal=".sf3-update-active";
     const string Manifest="SHA256SUMS.txt";
-    internal static string[] ComponentHashes()=>Embedded("");
-    static string[] Embedded(string clientHash){
+    // The launcher pins the final client's raw digest. Verify both the digest field
+    // and every other byte of the launcher. Only the in-memory comparison buffer
+    // is normalized. Journals and SHA256SUMS always carry actual file hashes.
+    static string BoundLauncherHash(string path,string templateHash,string clientHash) {
+        Regular(path,false);
+        byte[] image;
+        using(var file=File.OpenRead(path)){
+            Require(file.Length>0 && file.Length<=2*MiB);
+            using(var reader=new BinaryReader(file)){
+                image=reader.ReadBytes((int)file.Length);
+                Require(image.Length==file.Length);
+            }
+        }
+        const string prefix="SF3NEXT-CLIENT-SHA256=";
+        string marker=prefix+Normalize(clientHash).ToLowerInvariant();
+        string text=System.Text.Encoding.ASCII.GetString(image);
+        int start=text.IndexOf(marker,StringComparison.Ordinal);
+        Require(start>=0 && start==text.LastIndexOf(marker,StringComparison.Ordinal),
+            "Версии запускатора и клиента не совпадают.");
+        using(var data=new MemoryStream(image,false)){
+            string actual=Hash(data);
+            for(int i=0;i<64;i++)image[start+prefix.Length+i]=(byte)'0';
+            data.Position=0;
+            Require(Hash(data)==Normalize(templateHash),"Целостность запускатора не подтверждена.");
+            return actual;
+        }
+    }
+    internal static string[] ComponentHashes()=>Embedded(InSystem?HashFile(Self):"");
+    static string[] Embedded(string clientHash,string verifiedRoot=null){
 #if INSTALL_TEST || RELEASE_STUB
         // Every test executable in each set is a byte-for-byte copy.
         return Enumerable.Repeat(clientHash,Names.Length).ToArray();
@@ -303,16 +330,29 @@ internal static class UpdateInstall {
         var expected=new string[Names.Length];
         expected[Names.Length-1]=clientHash;
         using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("update.hashes")){
-            if(stream==null)return null; // Optional in standalone developer builds.
+            if(stream==null){
+#if !SF3_QA
+                Require(!InSystem,"Нет данных для проверки компонентов.");
+#endif
+                return null;
+            }
             using(var reader=new StreamReader(stream)){
                 string line;
                 while((line=reader.ReadLine())!=null){
+                    if(line.EndsWith("  launcher.template",StringComparison.Ordinal)){
+                        Require(line.Length==66+"launcher.template".Length);
+                        if(InSystem) {
+                            Require(expected[2]==null);
+                            expected[2]=BoundLauncherHash(Target(verifiedRoot??Home,2),line.Substring(0,64),clientHash);
+                        }
+                        continue;
+                    }
                     if(!InSystem && line.Length>66){
                         if(line.Substring(66)=="SF3-Next.exe")continue;
                         if(line.Substring(66)=="system/sf3-net.exe")line=line.Substring(0,66)+"sf3-net.exe";
                     }
                     int i=Array.FindIndex(Names,n=>line.EndsWith("  "+n,StringComparison.Ordinal));
-                    Require(i>=0 && expected[i]==null && line.Length==66+Names[i].Length);
+                    Require(i>=0 && !(InSystem && i==2) && expected[i]==null && line.Length==66+Names[i].Length);
                     expected[i]=Normalize(line.Substring(0,64));
                 }
             }
@@ -351,7 +391,10 @@ internal static class UpdateInstall {
         Require(!InSystem || !legacy);
         var old=parts.Skip(2).Take(Names.Length).Select(Normalize).ToArray();
         var next=parts.Skip(2+Names.Length).Select(Normalize).ToArray();
-        var trusted=Embedded(HashFile(Self));
+        var selfHash=HashFile(Self);
+        // During rollback the installed launcher may already belong to the
+        // next version. Verify the backup against this client's baked-in pin.
+        var trusted=Embedded(selfHash,InSystem && old.Last()==selfHash ? backup : root);
         // All executable hashes must match the running build's own embedded
         // pins. No external file can authorize installing executable bytes.
         Require(trusted!=null && (trusted.SequenceEqual(old)||trusted.SequenceEqual(next)));
@@ -735,4 +778,3 @@ internal static class UpdateInstall {
     }
 }
 }
-

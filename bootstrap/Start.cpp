@@ -8,17 +8,22 @@
 #include <shellapi.h>
 #include <VersionHelpers.h>
 #include <string>
+#include "Integrity.h"
 
 namespace {
-enum class Issue { None, Windows, Package, Runtime, Wpf, Launch };
+enum class Issue { None, Windows, Package, Runtime, RuntimeDenied, RuntimeRead, Wpf, Integrity, Launch };
 
 struct Check {
     bool windows10, x64, client;
     DWORD release;
     bool frameworkFiles;
+    LSTATUS releaseStatus = ERROR_SUCCESS;
     Issue result() const {
         if (!windows10 || !x64) return Issue::Windows;
         if (!client) return Issue::Package;
+        if (releaseStatus == ERROR_FILE_NOT_FOUND || releaseStatus == ERROR_PATH_NOT_FOUND) return Issue::Runtime;
+        if (releaseStatus == ERROR_ACCESS_DENIED) return Issue::RuntimeDenied;
+        if (releaseStatus != ERROR_SUCCESS || release > 0x7fffffffUL) return Issue::RuntimeRead;
         // Minimum release value across all Windows versions, including 1903.
         if (release < 528040) return Issue::Runtime;
         return frameworkFiles ? Issue::None : Issue::Wpf;
@@ -58,11 +63,11 @@ Check inspect(const std::wstring& exe) {
     SYSTEM_INFO system{};
     GetNativeSystemInfo(&system);
     DWORD release = 0, bytes = sizeof release;
-    if (RegGetValueW(HKEY_LOCAL_MACHINE, L"SOFTWARE\\Microsoft\\NET Framework Setup\\NDP\\v4\\Full",
-            L"Release", RRF_RT_REG_DWORD | RRF_SUBKEY_WOW6464KEY, nullptr, &release, &bytes) != ERROR_SUCCESS)
-        release = 0;
+    LSTATUS status = RegGetValueW(HKEY_LOCAL_MACHINE, L"SOFTWARE\\Microsoft\\NET Framework Setup\\NDP\\v4\\Full",
+            L"Release", RRF_RT_REG_DWORD | RRF_SUBKEY_WOW6464KEY, nullptr, &release, &bytes);
+    if (status == ERROR_SUCCESS && bytes != sizeof release) status = ERROR_INVALID_DATA;
     return {IsWindows10OrGreater() != FALSE, system.wProcessorArchitecture == PROCESSOR_ARCHITECTURE_AMD64,
-            regularFile(exe), release, frameworkFilesPresent()};
+            regularFile(exe), release, frameworkFilesPresent(), status};
 }
 
 struct Help {
@@ -92,12 +97,27 @@ Help message(Issue issue, bool ru) {
                    : L"Install the .NET Framework 4.8 Runtime from Microsoft. If prompted, restart your PC and run SF3-Next.exe again.",
                 ru ? L"Скачать Runtime с сайта Microsoft" : L"Get the Runtime from Microsoft",
                 L"https://dotnet.microsoft.com/en-us/download/dotnet-framework/net48"};
+    case Issue::RuntimeDenied:
+    case Issue::RuntimeRead:
+        return {ru ? L"Не удалось проверить версию .NET Framework" : L"Could not verify the .NET Framework version",
+                issue == Issue::RuntimeDenied
+                    ? (ru ? L"Windows отказала в доступе к сведениям о версии .NET Framework в реестре."
+                          : L"Windows denied access to the .NET Framework version in the registry.")
+                    : (ru ? L"Не удалось прочитать значение Release в реестре. Повторите проверку."
+                          : L"Could not read the Release value in the registry. Check again."),
+                ru ? L"Как проверить версию .NET Framework" : L"How to check the .NET Framework version",
+                L"https://learn.microsoft.com/dotnet/framework/install/how-to-determine-which-versions-are-installed"};
     case Issue::Wpf:
         return {ru ? L"Недоступны компоненты .NET Framework" : L".NET Framework components are unavailable",
                 ru ? L"Не найдены системные файлы .NET Framework или WPF. Восстановите .NET Framework и повторите проверку."
                    : L"Some .NET Framework or WPF files are missing. Repair .NET Framework and check again.",
                 ru ? L"Восстановление .NET Framework" : L"Repair .NET Framework",
                 L"https://learn.microsoft.com/dotnet/framework/install/repair"};
+    case Issue::Integrity:
+        return {ru ? L"Целостность клиента не подтверждена" : L"Client integrity check failed",
+                ru ? L"Не удалось проверить system\\client.exe. Запуск остановлен. Убедитесь, что файлы относятся к одной проверенной версии."
+                   : L"Could not verify system\\client.exe. Startup stopped. Use files from the same verified release.",
+                ru ? L"Сведения о выпусках" : L"Release information", releases};
     case Issue::Launch:
         return {ru ? L"Windows не смогла открыть system\\client.exe" : L"Windows could not open system\\client.exe",
                 ru ? L"Проверьте доступ к файлу. Если архив повреждён, распакуйте клиент заново в отдельную папку."
@@ -162,20 +182,24 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     for (;;) {
         auto issue = inspect(exe).result();
         DWORD error = 0;
-        if (issue == Issue::None) {
-            STARTUPINFOW start{};
-            start.cb = sizeof start;
-            PROCESS_INFORMATION process{};
-            auto args = L"\"" + exe + L"\"";
-            if (*mode) args += std::wstring(L" ") + mode;
-            if (CreateProcessW(exe.c_str(), args.data(), nullptr, nullptr, FALSE, 0, nullptr,
-                               dir.c_str(), &start, &process)) {
-                CloseHandle(process.hThread);
-                CloseHandle(process.hProcess);
-                return 0;
+        {
+            integrity::Client checked;
+            if (issue == Issue::None && !checked.verify(dir, integrity::expectedClient())) issue = Issue::Integrity;
+            if (issue == Issue::None) {
+                STARTUPINFOW start{};
+                start.cb = sizeof start;
+                PROCESS_INFORMATION process{};
+                auto args = L"\"" + exe + L"\"";
+                if (*mode) args += std::wstring(L" ") + mode;
+                if (CreateProcessW(exe.c_str(), args.data(), nullptr, nullptr, FALSE, 0, nullptr,
+                                   dir.c_str(), &start, &process)) {
+                    CloseHandle(process.hThread);
+                    CloseHandle(process.hProcess);
+                    return 0;
+                }
+                error = GetLastError();
+                issue = Issue::Launch;
             }
-            error = GetLastError();
-            issue = Issue::Launch;
         }
         if (!retry(issue, error, ru)) return 1;
     }

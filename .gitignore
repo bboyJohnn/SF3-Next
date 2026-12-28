@@ -29,6 +29,9 @@
 !/bootstrap/Start.rc
 !/bootstrap/Start.manifest
 !/bootstrap/Build.ps1
+!/bootstrap/BuildIdentity.cs
+!/bootstrap/Integrity.h
+!/Check-Launcher.ps1
 *.key
 *.pem
 *.pfx

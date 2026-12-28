@@ -6,20 +6,61 @@ using System.Windows.Controls;
 
 namespace Next {
 internal sealed partial class Shell {
+    static string CheckPingTip(TextBlock value){
+        var button=value.Parent as Button;
+        var tip=button?.ToolTip as ToolTip;
+        var body=tip?.Content as TextBlock;
+        if(body==null||tip.PlacementTarget!=button||!button.IsTabStop||!button.Focusable||
+           System.Windows.Automation.AutomationProperties.GetHelpText(button)!=body.Text||
+           System.Windows.Automation.AutomationProperties.GetAutomationId(button)!=button.Name||
+           body.Text.Contains("GGPO")||body.Text.Contains(Lang.Get("Высокий пинг")))
+            throw new InvalidDataException("Ping tooltip or accessibility");
+        return body.Text;
+    }
     void CheckInvitationPreview(){
         if(!Preview||wire!=null||current!=null)throw new InvalidOperationException("preview only");
         var oldHall=hall;var oldOffer=offer;bool online=connected;
         string oldTitle=Title;
+        string SearchTip()=>CheckPingTip(T("SearchPing"));
+        string InviteTip()=>CheckPingTip(T("InvitationPing"));
         try{
+            var fixture=tourJson.Deserialize<LobbyState>("{\"players\":[{\"geoMs\":24},{\"lobbyMs\":100}],\"duel\":{\"geoMs\":39,\"ping\":87},\"lastGeoMs\":51,\"lastPing\":74}");
+            if(fixture.players[0].geoMs!=24||fixture.players[1].geoMs!=null||fixture.duel.geoMs!=39||fixture.duel.ping!=87||
+               fixture.lastGeoMs!=51||fixture.lastPing!=74)throw new InvalidDataException("Optional estimate fields");
             var rival=new PresenceRow{id="rival",name="Rival_20",country="JP",elo=7560,status="playing",link="wifi",lobbyMs=48};
-            connected=true;hall=new LobbyState{players=new[]{rival},avatarWins=new int[Fighters.Length]};
+            connected=true;hall=new LobbyState{players=new[]{rival},avatarWins=new int[Fighters.Length],
+                searchMaxPing=60,searchingCount=1,meStats=new Standing{elo=1500}};
+            if(page=="Match"){
+                hall.searching=true;hall.lastPing=74;RefreshSearch();
+                if(T("SearchPing").Text!=Lang.Get("до ")+"60"+Lang.Get(" мс")||!T("SearchHelp").Text.Contains("~74"))
+                    throw new InvalidDataException("Queue limit or relay estimate");
+                hall.lastGeoMs=fixture.lastGeoMs;RefreshSearch();
+                if(!SearchTip().EndsWith(RegionPingHint,StringComparison.Ordinal)||!T("SearchHelp").Text.Contains("~51")||
+                   T("SearchPing").Text.Contains("~")||hall.lastPing!=74)throw new InvalidDataException("Regional queue estimate");
+                hall.lastGeoMs=null;RefreshSearch();
+                if(!SearchTip().EndsWith(RelayPingHint,StringComparison.Ordinal)||!T("SearchHelp").Text.Contains("~74"))
+                    throw new InvalidDataException("Expired regional queue estimate");
+                hall.searching=false;
+            }
             offer=new MatchOffer{id="one",name=rival.name,peer=rival.id,phase="incoming",seconds=15};
             if(UpdateInvitation()||UpdateInvitation()||!InvitationOpen||invitationCount!=1||T("InvitationLink").Text!="Wi-Fi"||
-                T("InvitationPing").Text!="48"+Lang.Get(" мс"))throw new InvalidDataException("invitation");
+                T("InvitationPing").Text!="~48"+Lang.Get(" мс")||!InviteTip().EndsWith(RelayPingHint,StringComparison.Ordinal))
+                throw new InvalidDataException("invitation");
+            rival.geoMs=fixture.players[0].geoMs;
+            if(UpdateInvitation()||T("InvitationPing").Text!="~24"+Lang.Get(" мс")||
+               !InviteTip().Contains("Relay  ·  48"+Lang.Get(" мс"))||
+               !InviteTip().EndsWith(RegionPingHint,StringComparison.Ordinal)||
+               !RegionPingHint.EndsWith("\nIP Geolocation by DB-IP · db-ip.com",StringComparison.Ordinal))
+                throw new InvalidDataException("Regional challenge estimate");
             ui.UpdateLayout();
             if(!B("InvitationYes").IsVisible||!B("InvitationNo").IsVisible||TierCount(Q<StackPanel>("InvitationMeta"))!=1)
                 throw new InvalidDataException("invitation layout");
             Capture("locale-"+Lang.Code+"-Challenge");
+            rival.lobbyMs=null;
+            if(UpdateInvitation()||T("InvitationPing").Text!="~24"+Lang.Get(" мс")||InviteTip()!=RegionPingHint)
+                throw new InvalidDataException("Missing relay must not erase the regional estimate");
+            rival.geoMs=null;
+            if(UpdateInvitation()||T("InvitationPing").Text!="—"||InviteTip().Contains(GeoCredit))throw new InvalidDataException("Expired challenge estimate");
             invitationEnd=age.ElapsedMilliseconds;
             TickInvitation();
             if(!invitationDeclined||UpdateInvitation()||B("InvitationYes").IsEnabled)throw new InvalidDataException("timeout");
@@ -27,8 +68,32 @@ internal sealed partial class Shell {
             if(InvitationOpen)throw new InvalidDataException("stuck invitation");
             rival.lobbyMs=null;rival.link=null;
             offer=new MatchOffer{id="two",name=rival.name,peer=rival.id,phase="guest",matched=true,seconds=60,ping=87};
-            if(UpdateInvitation()||T("InvitationLink").Text!=Lang.Get("Неизвестно")||T("InvitationPing").Text!="87"+Lang.Get(" мс"))
+            offer.quality=new PeerReading{ms=59,route="relay",sent=10,received=10};
+            RefreshSearch();
+            if(UpdateInvitation()||T("InvitationLink").Text!=Lang.Get("Неизвестно")||T("InvitationPing").Text!="~87"+Lang.Get(" мс")||
+               !InviteTip().Contains("Relay")||page=="Match"&&T("SearchPing").Text!=T("InvitationPing").Text)
                 throw new InvalidDataException("ranked ping");
+            offer.geoMs=fixture.duel.geoMs;RefreshSearch();
+            if(UpdateInvitation()||T("InvitationPing").Text!="~39"+Lang.Get(" мс")||
+               !InviteTip().Contains("Relay  ·  87"+Lang.Get(" мс"))||
+               page=="Match"&&(T("SearchPing").Text!=T("InvitationPing").Text||SearchTip()!=InviteTip()))
+                throw new InvalidDataException("Regional ranked estimate");
+            // A slow relay must not color the estimate or label the future game.
+            offer.geoMs=20;offer.ping=320;
+            offer.quality=new PeerReading{ms=320,route="relay",sent=10,received=7,jitter_us=45000};
+            RefreshSearch();
+            if(UpdateInvitation()||T("InvitationPing").Text!="~20"+Lang.Get(" мс")||
+               T("InvitationPing").Foreground.ToString()!=T("InvitationLink").Foreground.ToString()||
+               !InviteTip().Contains("Relay  ·  320"+Lang.Get(" мс"))||!InviteTip().Contains(Lang.Get("Джиттер"))||
+               !InviteTip().Contains(Lang.Get("Потери"))||!InviteTip().Contains("7 / 10")||
+               page=="Match"&&(SearchTip()!=InviteTip()||T("SearchPingLabel").Text!=Lang.Get("Оценка пинга")))
+                throw new InvalidDataException("Pre-match numbers or hidden details");
+            Capture("locale-"+Lang.Code+"-RegionalInvite");
+            offer.geoMs=null;
+            offer.quality.route="unknown";RefreshSearch();
+            if(UpdateInvitation()||T("InvitationPing").Text!="—"||InviteTip()!=PingGuide||
+               page=="Match"&&T("SearchPing").Text!="—")throw new InvalidDataException("Unknown ranked route");
+            offer.quality.route="relay";
             Press("InvitationYes");
             if(!UpdateInvitation()||B("InvitationYes").IsVisible||!B("InvitationNo").IsEnabled)throw new InvalidDataException("waiting");
             Press("InvitationNo");
@@ -37,7 +102,7 @@ internal sealed partial class Shell {
             if(!UpdateInvitation()||InvitationOpen||invitationCount!=2)throw new InvalidDataException("table prompt");
         }finally{
             HideInvitation();connected=online;hall=oldHall;offer=oldOffer;Title=oldTitle;
-            invitationCount=0;Info("");
+            invitationCount=0;Info("");RefreshSearch();
         }
     }
     bool SearchTest;
@@ -225,7 +290,9 @@ internal sealed partial class Shell {
                     Capture("playing-096");
                 }else if(current?.Running!=true||offer?.joined!=true||current.Side!=account)return;
                 if(account!=9){
-                    if(!offer.matched||offer.ping<1||offer.ping>180)throw new InvalidDataException("missing ping");
+                    var estimate=new PingEstimate(offer.geoMs,offer.ping);
+                    if(!offer.matched||estimate.Relay==0||Math.Min(estimate.Relay,estimate.Ms)>180)
+                        throw new InvalidDataException("Missing relay probe or ranked limit exceeded");
                     Note("MEASURED "+offer.ping+" ms");
                 }
                 Note("PLAYING 2");MarkProfile("found");break;

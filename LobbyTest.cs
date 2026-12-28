@@ -26,6 +26,37 @@ internal sealed partial class Shell {
     }
     // Only the offline --preview runner enters this fixture. Exercise the real
     // splitter and the same controls that provide profile and challenge actions.
+    void CaptureEnglishMatch(){
+        if(!Preview||wire!=null||current!=null)throw new InvalidOperationException("offline fixtures only");
+        long ts=DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        hall=new LobbyState{self="p2",avatarWins=new int[Fighters.Length],messages=new[]{
+            new ChatLine{id=1,elo=10500,avatar=3,country="JP",name="CrossCounter",text="Anyone up for a first to three? 👊",ts=ts-80},
+            new ChatLine{id=2,elo=1500,avatar=11,country="BR",name="Parry",text="Count me in! 👍",ts=ts}}};
+        hall.players=hall.messages.Select((m,i)=>new PresenceRow{
+            id="p"+(i+1),name=m.name,avatar=m.avatar,country=m.country,link=i==0?"wifi":"cable",
+            lobbyMs=i==0?(int?)48:null,status="online",elo=m.elo.Value}).ToArray();
+        connected=true;DrawPlayers();DrawChat();
+        T("MainCount").Text=Lang.Get("Предпросмотр  ·  2 игрока");
+        T("Presence").Text=Lang.Get("Предпросмотр");
+        System.Windows.Input.Keyboard.ClearFocus();ui.UpdateLayout();Capture("home-en");
+        PreviewQuality();
+    }
+
+    void PreviewQuality(){
+        var sample=new MatchHealth{PeakRollback=3,Delay=1};
+        foreach(int rtt in new[]{37200,39200,34200,36700})sample.Samples.Observe("direct",rtt);
+        for(int frame=60;frame<=60*87;frame+=60){
+            sample.Sync.Add(true,frame,5);sample.Sync.Add(false,frame,5);
+        }
+        lastHealth=sample;healthDismissed=false;ShowHealth();ui.UpdateLayout();
+        if(!B("SaveHealth").IsVisible||!T("MatchQuality").Text.Contains("87"))
+            throw new InvalidDataException("Match summary");
+        Capture("match-quality");
+        Press("HealthClose");ui.UpdateLayout();
+        if(B("SaveHealth").IsVisible||!T("LastQuality").Text.Contains("87"))
+            throw new InvalidDataException("Summary dismissed");
+    }
+
     void CheckSessionStrip(){
         if(!Preview||wire!=null||current!=null||viewSession!=null||offer!=null)
             throw new InvalidOperationException("offline session preview only");
@@ -62,6 +93,7 @@ internal sealed partial class Shell {
             side.SelectedIndex=0;slider.Value=RosterMin;
             DrawPlayers();LayoutUpdate();DrawDuel(d,true,false,"Relay  ·  106 "+Lang.Get("мс"));
             Verify("ranked",false,"FT2");
+            Require(T("OfferInfo").Text.Contains("Relay  ·  106 "+Lang.Get("мс"))&&!T("OfferInfo").Text.Contains("~"),"live relay RTT");
             Require(T("SessionName1").Text==a.name&&T("SessionName2").Text.Contains(Lang.Get("(вы)"))&&
                 T("SessionWins1").Text=="1"&&T("SessionWins2").Text=="0"&&
                 T("OfferTitle").Text==Lang.Get("Рейтинговый бой")&&!T("SessionRoom").IsVisible,"rank and opponent");
@@ -72,6 +104,7 @@ internal sealed partial class Shell {
             d.setDone=false;d.matched=match.matched=false;d.phase="host";d.name=b.name;d.peer=b.id;
             hall.self=a.id;match.rightWins=1;DrawPlayers();DrawDuel(d,true,false,"P2P  ·  36 "+Lang.Get("мс"));
             Verify("challenge",false,"");
+            Require(T("OfferInfo").Text.Contains("P2P  ·  36 "+Lang.Get("мс"))&&!T("OfferInfo").Text.Contains("~"),"live P2P RTT");
             Require(T("SessionName2").Text==b.name&&T("SessionWins1").Text=="1"&&
                 T("OfferTitle").Text==Lang.Get("Прямой вызов"),"direct opponent");
             hall.space=new Space{id="room",name="Tokyo Arcade",members=new[]{"a","b","c"},locked=true,code="PRIVATE"};
@@ -103,7 +136,12 @@ internal sealed partial class Shell {
             Verify("long",false,"FT2");
             DrawOffer();ui.UpdateLayout();
             Require(!Q<StackPanel>("SessionStrip").IsVisible,"cleanup");
+            b.name="Parry";a.name="CrossCounter";a.status=b.status=viewer.status="online";
+            hall.liveMatches=Array.Empty<LiveMatch>();rosterStamp="";DrawPlayers();
+            side.SelectedIndex=1;slider.Value=312;
+            PreviewQuality();
         }finally{
+            lastHealth=null;healthDismissed=false;ShowHealth();
             hall=saved;side.SelectedIndex=oldSide;slider.Value=oldWidth;
             rosterStamp="";DrawPlayers();DrawOffer();LayoutUpdate();Title=title;ui.UpdateLayout();
         }
@@ -125,8 +163,36 @@ internal sealed partial class Shell {
             var check=new PresenceRow{link="wifi",lobbyMs=48};
             if(RosterStrength(check,true)!=0||RosterStrength(check,false)!=4)
                 throw new InvalidDataException("Local or measured ping");
-            check.quality=new PeerReading{ms=48,sent=10,received=8,route="direct"};
+            check.quality=new PeerReading{ms=48,sent=10,received=8,route="relay"};
             if(RosterStrength(check,false)!=1)throw new InvalidDataException("Loss ignored");
+            var summary=ConnectionSummary(check,false);
+            var profilePing=PresenceLine(check,false,"",true).Children.OfType<TextBlock>().Last().Text;
+            if(PingText(check)!="~48"+Lang.Get(" мс")||!summary.Contains(RelayPingHint)||!summary.Contains("Relay")||
+               !profilePing.Contains("~48")||!profilePing.Contains("Relay")||ConnectionSummary(check,true).Contains("~48"))
+                throw new InvalidDataException("Relay estimate or local profile");
+            foreach(int value in new[]{1,500}){
+                check.geoMs=value;
+                if(LobbyPing(check).Ms!=value||RosterStrength(check,true)!=0)throw new InvalidDataException("Regional bounds");
+            }
+            check.geoMs=32;check.country="JP";
+            summary=ConnectionSummary(check,false);
+            profilePing=PresenceLine(check,false,"",true).Children.OfType<TextBlock>().Last().Text;
+            if(PingText(check)!="~32"+Lang.Get(" мс")||!summary.EndsWith(RegionPingHint,StringComparison.Ordinal)||
+               !summary.Contains("Relay  ·  48"+Lang.Get(" мс"))||!profilePing.Contains(Lang.Get("Регион"))||
+               profilePing.Contains("Relay")||ConnectionSummary(check,true).Contains(GeoCredit))
+                throw new InvalidDataException("Regional profile and separate relay measurement");
+            foreach(int? invalid in new int?[]{null,-1,0,501}){
+                check.geoMs=invalid;
+                if(PingText(check)!="~48"+Lang.Get(" мс")||ConnectionSummary(check,false).Contains(GeoCredit))
+                    throw new InvalidDataException("Regional fallback must ignore profile country");
+            }
+            check.geoMs=null;
+            foreach(string route in new[]{"direct","unknown",null}){
+                check.quality.route=route;
+                if(check.quality.Valid||PingText(check)!="—"||RosterStrength(check,false)!=0||
+                   ConnectionSummary(check,false).Contains("P2P"))throw new InvalidDataException("Unexpected lobby route");
+            }
+            check.quality.route="relay";
             check.lobbyMs=2001;
             if(RosterStrength(check,false)!=0)throw new InvalidDataException("Invalid RTT");
             hall.players=saved.Concat(new[]{
@@ -140,6 +206,7 @@ internal sealed partial class Shell {
                 Peer("r8","Stream","viewer",0,"DE",-1,"cable",null),
                 Peer("r9","Kara","online",3160,"KR",6,null,80)
             }).ToArray();
+            hall.players.Single(p=>p.id=="r5").geoMs=42;
             DrawPlayers();LayoutUpdate();
             void Verify(int column,int width,string shot){
                 side.SelectedIndex=column;slider.Value=width;ui.UpdateLayout();
@@ -151,7 +218,7 @@ internal sealed partial class Shell {
                     var state=fields[0];
                     var header=(DockPanel)info.Children[0];
                     var icon=line.Children.OfType<Grid>().SingleOrDefault();
-                    bool measured=p.id!=hall.self&&p.lobbyMs>=1&&p.lobbyMs<=2000;
+                    bool measured=p.id!=hall.self&&(p.geoMs>=1&&p.geoMs<=500||p.lobbyMs>=1&&p.lobbyMs<=2000);
                     bool bars=indicator.SelectedIndex==1||(p.link!="wifi"&&p.link!="cable");
                     bool hasIcon=measured||!bars;
                     bool jack=!bars&&p.link=="cable";
@@ -223,6 +290,11 @@ internal sealed partial class Shell {
             LayoutUpdate();
             foreach(string code in Lang.Names.Keys){
                 Lang.Change(code,false);
+                var tooltip=new PingEstimate(24,245).Details(new PeerReading{ms=245,route="relay",sent=10,received=7});
+                if(!tooltip.Contains(Lang.Get("Джиттер"))||!tooltip.Contains(Lang.Get("Потери"))||
+                   !tooltip.Contains(Lang.Get("Получено ответов"))||!tooltip.EndsWith(RegionPingHint,StringComparison.Ordinal)||
+                   code!="ru"&&(tooltip.Contains("Джиттер")||Lang.Get("Оценка пинга")=="Оценка пинга"))
+                    throw new InvalidDataException("Localized ping details "+code);
                 rosterStamp="";DrawPlayers();
                 Verify(0,RosterMin,code=="ru"?"roster-scroll-0949":null);
                 indicator.SelectedIndex=1;
@@ -365,7 +437,8 @@ internal sealed partial class Shell {
         if(hallStep==0){
             var other=hall.players.Single(p=>p.id!=hall.self);
             if(!other.lobbyMs.HasValue)return;
-            if(other.lobbyMs<1||other.lobbyMs>2000||other.link!=(localLink==""?null:localLink))
+            if(other.lobbyMs<1||other.lobbyMs>2000||!PingText(other).StartsWith("~",StringComparison.Ordinal)||
+               other.link!=(localLink==""?null:localLink))
                 throw new InvalidDataException("Lobby ping or local link");
             HudOptions.SaveAutoAccept(lab,true,account);
             Note("PEER_RTT "+other.lobbyMs+" link="+(other.link??"unknown"));

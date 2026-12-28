@@ -33,11 +33,15 @@ internal sealed partial class Shell {
         bool ranked=offer?.matched==true;
         int elo=hall?.meStats?.elo??0;
         bool available=ready&&!hall.viewerOnly&&hall.meStats!=null;
+        var peer=available&&ranked?hall.players?.FirstOrDefault(p=>p.id==offer.peer):null;
+        var ping=!available?default(PingEstimate):ranked?OfferPing(offer,peer):
+            queued&&hall.probe==null?new PingEstimate(hall.lastGeoMs,hall.lastPing):default(PingEstimate);
         T("MySearchElo").Text=available?elo.ToString():"—";
-        T("SearchWindow").Text=!available?"—":ranked?
-            (hall.players?.FirstOrDefault(p=>p.id==offer.peer)?.elo.ToString()??"—"):
+        T("SearchWindow").Text=!available?"—":ranked?(peer?.elo.ToString()??"—"):
             (elo-hall.searchEloGap)+" – "+(elo+hall.searchEloGap);
-        T("SearchPing").Text=!available?"—":ranked?offer.ping+Lang.Get(" мс"):Lang.Get("до ")+hall.searchMaxPing+Lang.Get(" мс");
+        T("SearchPing").Text=!available?"—":ranked?ping.Text:Lang.Get("до ")+hall.searchMaxPing+Lang.Get(" мс");
+        T("SearchPingLabel").Text=Lang.Get(ranked?"Оценка пинга":"Пинг");
+        SetPingInfo(T("SearchPing"),ping,available&&ranked?offer.quality:null);
         T("NowPlaying").Text=ready?hall.playingCount.ToString():"—";
         T("NowSearching").Text=ready?hall.searchingCount.Value.ToString():"—";
         var btn=B("ToggleSearch");
@@ -58,8 +62,8 @@ internal sealed partial class Shell {
             int seconds=Math.Max(0,hall.searchSeconds);
             title=(hall.probe!=null?Lang.Get("Проверяем пинг"):Lang.Get("Ищем соперника"))+"    ·    "+(seconds/60).ToString("00")+":"+(seconds%60).ToString("00");
             help=hall.probe!=null?Lang.Get("Измеряем связь между игроками перед боем. "):
-                hall.lastPing==0?Lang.Get("Нет ответа от соперника. Поиск продолжается. "):
-                hall.lastPing>0?Lang.Get("Последний замер — ")+hall.lastPing+Lang.Get(" мс. Поиск продолжается. "):Lang.Get("Можно перейти в общий чат. ");
+                ping.Ms>0?Lang.Get("Последняя оценка — ")+"~"+ping.Ms+Lang.Get(" мс. Поиск продолжается. "):
+                hall.lastPing==0?Lang.Get("Нет ответа от соперника. Поиск продолжается. "):Lang.Get("Можно перейти в общий чат. ");
             help+=hall.searchExpandIn>0?Lang.Get("Следующее расширение через ")+hall.searchExpandIn+Lang.Get(" с."):Lang.Get("Достигнут максимальный диапазон.");
         }else if(hall.viewerOnly){
             title=Lang.Get("Профиль зрителя");help=Lang.Get("Для участия в матче войдите с игрового профиля.");

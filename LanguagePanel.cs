@@ -25,7 +25,7 @@ internal sealed partial class Shell {
         public object ConvertBack(object value,Type type,object parameter,CultureInfo culture)
             =>Binding.DoNothing;
     }
-    static void RefreshLabels(DependencyObject node,bool fromXaml=false){
+    internal static void RefreshLabels(DependencyObject node,bool fromXaml=false){
         void Replace(DependencyProperty property){
             if(!(node.ReadLocalValue(property) is string label))return;
             string translated=fromXaml?Lang.Get(label):Lang.Refresh(label);
@@ -55,18 +55,24 @@ internal sealed partial class Shell {
             RefreshLabels(child,fromXaml);
     }
 
+    internal static ComboBox LanguageMenu(string id){
+        var menu=new ComboBox{Style=(Style)XamlReader.Parse(PracticePanel.ChoiceTemplate),
+            Height=34,MaxDropDownHeight=330};
+        AutomationProperties.SetName(menu,Lang.Get("Язык клиента"));
+        AutomationProperties.SetAutomationId(menu,id);
+        foreach(var pair in Lang.Names){
+            var option=new ComboBoxItem{Content=pair.Value,Tag=pair.Key};
+            menu.Items.Add(option);
+            if(pair.Key==Lang.Code)menu.SelectedItem=option;
+        }
+        return menu;
+    }
+
     void AddLanguageSelector(StackPanel panel){
         var caption=new TextBlock{Text=Lang.Get("Язык клиента"),FontSize=14,FontWeight=FontWeights.SemiBold};
         panel.Children.Add(caption);
-        languageChoice=new ComboBox{Style=(Style)XamlReader.Parse(PracticePanel.ChoiceTemplate),
-            Height=34,Margin=new Thickness(0,5,0,0),MaxDropDownHeight=330};
-        AutomationProperties.SetName(languageChoice,caption.Text);
-        AutomationProperties.SetAutomationId(languageChoice,"ClientLanguage");
-        foreach(var pair in Lang.Names){
-            var option=new ComboBoxItem{Content=pair.Value,Tag=pair.Key};
-            languageChoice.Items.Add(option);
-            if(pair.Key==Lang.Code)languageChoice.SelectedItem=option;
-        }
+        languageChoice=LanguageMenu("ClientLanguage");
+        languageChoice.Margin=new Thickness(0,5,0,0);
         panel.Children.Add(languageChoice);
         var hint=new TextBlock{FontSize=13,Foreground=BrushOf(Primer.Muted),Margin=new Thickness(0,5,0,0),
             TextWrapping=TextWrapping.Wrap,Visibility=Visibility.Collapsed};
@@ -84,6 +90,7 @@ internal sealed partial class Shell {
             hint.Visibility=Visibility.Collapsed;
             Countries.Reload();
             RefreshLabels(ui);
+            ShowHealth();
             BannerPage(news);
             DrawRosterPreview();
             FrameLabel();
@@ -120,6 +127,10 @@ internal sealed partial class Shell {
             throw new InvalidDataException("HUD tab "+Lang.Code);
         Capture("locale-"+Lang.Code+"-Hud");
         CheckInvitationPreview();
+        if(Lang.Code=="en"){
+            Press("MainChat");ui.UpdateLayout();
+            CaptureEnglishMatch();
+        }
         Environment.ExitCode=0;Close();
     }
 }

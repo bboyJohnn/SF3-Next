@@ -397,7 +397,7 @@ internal sealed partial class Shell {
     void UpdateCardPresence(PlayerDialog c,PresenceRow row){
         bool inRoom=hall.spaces?.Any(s=>s.members?.Contains(row.id)==true)==true;
         var status=c.Match?.finished==true?Lang.Get("Матч завершён."):RosterStatus(row,false,inRoom);
-        var stamp=status+"|"+row.accountId+"|"+row.status+"|"+row.link+"|"+row.lobbyMs+"|"+row.quality?.Stamp+"|"+rosterBars;
+        var stamp=status+"|"+row.accountId+"|"+row.status+"|"+row.link+"|"+row.lobbyMs+"|"+row.geoMs+"|"+row.quality?.Stamp+"|"+rosterBars;
         if(!Equals(c.Presence.Tag,stamp)){
             c.Presence.Tag=stamp;c.Presence.Content=PresenceLine(row,row.id==hall.self,status,true);
             c.Presence.ToolTip=ConnectionSummary(row,row.id==hall.self);

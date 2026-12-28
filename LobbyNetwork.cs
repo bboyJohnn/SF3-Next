@@ -16,18 +16,12 @@ internal sealed class PeerReading {
     public int received {get;set;}
     public string route {get;set;}
     internal string Stamp=>ms+"/"+jitter_us+"/"+sent+"/"+received+"/"+route;
-    internal bool Valid=>ms>=1&&ms<=2000&&jitter_us>=0&&sent>=7&&sent<=512&&received>=7&&received<=sent&&(route=="direct"||route=="relay");
+    internal bool Valid=>ms>=1&&ms<=2000&&jitter_us>=0&&sent>=7&&sent<=512&&received>=7&&received<=sent&&route=="relay";
     internal double Loss=>100.0*(sent-received)/sent;
     internal int Grade=>!Valid?0:ms>140||jitter_us>30000||Loss>=10?1:ms>80||jitter_us>12000||Loss>0?2:3;
-    internal string Describe(bool details){
-        bool ru=Lang.Code=="ru";
-        if(!Valid)return ru?"Нет замера с соперником":"No peer measurement";
-        string label=Grade==3?(ru?"Хорошая связь":"Good connection"):Grade==2?(ru?"Возможны задержки":"Possible lag"):(ru?"Нестабильная связь":"Unstable connection");
-        string path=route=="direct"?"P2P":"Relay";
-        return label+"  ·  "+path+"\n"+(ru?"Джиттер ":"Jitter ")+(jitter_us/1000.0).ToString("0.0")+Lang.Get(" мс")+
-            (ru?"   ·   Потери ":"   ·   Loss ")+Loss.ToString("0.#")+" %"+
-            (details?"\n"+(ru?"Получено ответов ":"Probe replies ")+received+" / "+sent:"");
-    }
+    internal string ProbeStats()=>Lang.Get("Джиттер")+" "+(jitter_us/1000.0).ToString("0.0")+Lang.Get(" мс")+
+        "   ·   "+Lang.Get("Потери")+" "+Loss.ToString("0.#")+" %\n"+
+        Lang.Get("Получено ответов")+" "+received+" / "+sent;
 }
 internal sealed class ServiceCheck {
     public long? master {get;set;}
@@ -69,10 +63,15 @@ internal sealed partial class Shell {
         AutomationProperties.SetAutomationId(result,"ServiceHealth");
         body.Children.Add(result);
         var tip=new TextBlock{FontSize=12,TextWrapping=TextWrapping.Wrap,Text=ru?
-            "Время ответа служб включает TLS. Пинг, джиттер и доля пропущенных ответов измеряются между игроками перед матчем. Подробности доступны при наведении на игрока.":
-            "Service times include TLS. Hover over a player to see peer ping, jitter and missed probe replies. The ranked queue measures the connection before each match."};
+            "Время ответа служб включает TLS. Наведите курсор на игрока, чтобы увидеть джиттер и потери.":
+            "Service times include TLS. Hover over a player to see jitter and missed probe replies."};
         tip.SetResourceReference(TextBlock.ForegroundProperty,"PaletteMuted");
         body.Children.Add(tip);
+        foreach(var text in new[]{Lang.Get("Лобби, просмотр и передача повторов — через Relay. После принятия матча возможно прямое соединение (P2P)."),PingGuide,GeoCredit}){
+            var info=new TextBlock{Text=text,FontSize=12,TextWrapping=TextWrapping.Wrap};
+            info.SetResourceReference(TextBlock.ForegroundProperty,"PaletteMuted");
+            body.Children.Add(info);
+        }
         string Time(long? ms)=>ms>0?ms+Lang.Get(" мс"):(ru?"нет ответа":"no reply");
         test.Click+=async(s,e)=>{
             if(!test.IsEnabled)return;
@@ -94,13 +93,59 @@ internal sealed partial class Shell {
     static string LinkName(PresenceRow row){
         return row.link=="cable"?Lang.Get("Кабель"):row.link=="wifi"?"Wi-Fi":Lang.Get("Тип подключения неизвестен");
     }
-    static string PingText(PresenceRow row){
-        return row.lobbyMs>=1&&row.lobbyMs<=2000?row.lobbyMs+" "+Lang.Get("мс"):"—";
+    const string GeoCredit="IP Geolocation by DB-IP · db-ip.com";
+    static string PingGuide=>Lang.Get("~ — оценка по региону или через Relay. В бою пинг может отличаться.");
+    static string RegionPingHint=>Lang.Get("~ — оценка по региону. В бою пинг может отличаться.")+"\n"+GeoCredit;
+    static string RelayPingHint=>Lang.Get("~ — оценка пинга через Relay. В бою пинг может отличаться.");
+    // Ranked ping may be the slower of the two reports. Keep that value even
+    // when the detailed local reading is absent, but reject other routes.
+    static int RelayMs(int? ms,PeerReading reading)=>
+        ms>=1&&ms<=2000&&(reading==null||reading.route=="relay")?ms.Value:0;
+    // The master supplies the regional estimate. Never derive it from a profile
+    // flag or use it in place of a probe result in gameplay or outgoing messages.
+    readonly struct PingEstimate {
+        internal readonly int Ms,Relay;
+        internal readonly bool Regional;
+        internal PingEstimate(int? geoMs,int relayMs){
+            Regional=geoMs>=1&&geoMs<=500;
+            Relay=relayMs>=1&&relayMs<=2000?relayMs:0;
+            Ms=Regional?geoMs.Value:Relay;
+        }
+        internal string Text=>Ms>0?"~"+Ms+Lang.Get(" мс"):"—";
+        internal string Source=>Regional?Lang.Get("Регион"):"Relay";
+        internal string Hint=>Regional?RegionPingHint:Ms>0?RelayPingHint:PingGuide;
+        internal string Details(PeerReading reading)=>
+            (Relay>0?"Relay  ·  "+Relay+Lang.Get(" мс")+"\n":"")+
+            (reading?.Valid==true?reading.ProbeStats()+"\n":"")+Hint;
     }
+    // One focus target for both the value and the information icon. The client's
+    // keyboard and controller navigation activates buttons, not plain text.
+    static void SetPingInfo(TextBlock value,PingEstimate ping,PeerReading reading){
+        var button=(Button)value.Parent;
+        var tip=button.ToolTip as ToolTip;
+        if(tip==null){
+            tip=new ToolTip{PlacementTarget=button,Placement=System.Windows.Controls.Primitives.PlacementMode.Top,
+                Content=new TextBlock{MaxWidth=390,TextWrapping=TextWrapping.Wrap}};
+            button.ToolTip=tip;
+            AutomationProperties.SetAutomationId(button,button.Name);
+            button.Click+=(s,e)=>tip.IsOpen=!tip.IsOpen;
+            button.LostKeyboardFocus+=(s,e)=>tip.IsOpen=false;
+            button.IsVisibleChanged+=(s,e)=>{if(!button.IsVisible)tip.IsOpen=false;};
+        }
+        string details=ping.Details(reading);
+        ((TextBlock)tip.Content).Text=details;
+        AutomationProperties.SetName(button,Lang.Get("Пинг")+" "+value.Text);
+        AutomationProperties.SetHelpText(button,details);
+    }
+    static PingEstimate LobbyPing(PresenceRow row)=>new PingEstimate(row?.geoMs,RelayMs(row?.lobbyMs,row?.quality));
+    static PingEstimate OfferPing(MatchOffer duel,PresenceRow peer)=>new PingEstimate(duel.geoMs??peer?.geoMs,
+        duel.matched?RelayMs(duel.ping,duel.quality):RelayMs(peer?.lobbyMs,peer?.quality));
+    static string PingText(PresenceRow row)=>LobbyPing(row).Text;
     static string ConnectionSummary(PresenceRow row,bool self){
-        return LinkName(row)+(self?"":"   ·   "+Lang.Get("Пинг между вами")+"   "+PingText(row))
-            +(!self&&row.quality?.Valid==true?"\n"+row.quality.Describe(true):"")
-            +(ValidAccountId(row.accountId)?"\nID  "+row.accountId:"");
+        var ping=LobbyPing(row);
+        return LinkName(row)+(self?"":"   ·   "+Lang.Get("Пинг")+"   "+ping.Text)
+            +(ValidAccountId(row.accountId)?"\nID  "+row.accountId:"")
+            +(!self&&ping.Ms>0?"\n"+ping.Details(row.quality):"");
     }
     static double NaturalWidth(FrameworkElement element){
         element.Measure(new Size(double.PositiveInfinity,double.PositiveInfinity));
@@ -119,10 +164,11 @@ internal sealed partial class Shell {
     }
 
     static int RosterStrength(PresenceRow row,bool self){
-        int ms=row.lobbyMs.GetValueOrDefault();
-        if(self||ms<1||ms>2000)return 0;
+        var ping=LobbyPing(row);
+        int ms=ping.Ms;
+        if(self||ms==0)return 0;
         int bars=ms<=60?4:ms<=100?3:ms<=150?2:1;
-        if(row.quality?.Valid==true)bars=Math.Min(bars,row.quality.Grade==3?4:row.quality.Grade);
+        if(!ping.Regional&&row.quality?.Valid==true)bars=Math.Min(bars,row.quality.Grade==3?4:row.quality.Grade);
         return bars;
     }
 
@@ -178,7 +224,7 @@ internal sealed partial class Shell {
         var ink=BrushOf(strength==0?Primer.Muted:strength>=3?"#7EE787":strength==2?"#EAC54F":"#FF8981");
         var icon=RosterSignal(row.link,strength,ink);
         if(icon!=null)line.Children.Add(icon);
-        if(strength>0)line.Children.Add(new TextBlock{Text=PingText(row),FontSize=profile?14:12,
+        if(strength>0)line.Children.Add(new TextBlock{Text=PingText(row)+(profile?"  ·  "+LobbyPing(row).Source:""),FontSize=profile?14:12,
             VerticalAlignment=VerticalAlignment.Center,Foreground=ink,Margin=new Thickness(5,0,0,0)});
 
         // Profile headers size to content. A SizeChanged width cap there

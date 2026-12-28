@@ -151,6 +151,24 @@ internal sealed class MatchHud:IDisposable {
         view.WriteArray(side==1?208:848,flag,0,flag.Length);
         Put(side==1?16:112,name,48);
     }
+    internal int Peak=>Math.Max(0,view.ReadInt32(2160));
+    // The sample counter publishes both RTT and jitter to the renderer.
+    internal void RecordSample(ConnectionSamples samples){
+        view.Write(3592,samples.JitterUs);
+        Thread.MemoryBarrier();
+        view.Write(3596,samples.Count);
+    }
+    internal bool ReadCheckpoint(MatchCheckpoints sync,out int frame,out uint digest){
+        view.Write(3612,sync.Mismatches>=2?1:0);
+        frame=0;digest=0;
+        int stamp=view.ReadInt32(3608);
+        if(stamp==0||(stamp&1)!=0)return false;
+        Thread.MemoryBarrier();
+        frame=view.ReadInt32(3600);
+        digest=view.ReadUInt32(3604);
+        Thread.MemoryBarrier();
+        return stamp==view.ReadInt32(3608)&&sync.Add(true,frame,digest);
+    }
     internal void UpdateRoute(string route,int ms){
         view.Write(8,ms);view.Write(12,route=="P2P"?1:route=="Relay"?2:0);
     }

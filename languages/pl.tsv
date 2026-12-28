@@ -34,7 +34,7 @@
 Ищут соперника	Szukają meczu
 Ваш Elo	Twoje Elo
 Elo соперника	Elo rywala
-Пинг между вами	Ping między wami
+Пинг (Relay)	Ping (Relay)
 Подключаемся…	Łączenie…
 Найти матч	Znajdź mecz
 Начать тренировку	Rozpocznij trening
@@ -100,7 +100,7 @@ Elo соперника	Elo rywala
 Имя игрока	Pseudonim gracza
 Сохранить	Zapisz
 FBNeo и ROM найдены. Профилей на ПК —	Znaleziono FBNeo i ROM-y. Profile na komputerze —
-.\nP2P с резервным маршрутом через Relay.	.\nP2P z zapasową trasą przez Relay.
+Лобби, просмотр и передача повторов — через Relay. После принятия матча возможно прямое соединение (P2P).	Lobby, tryb widza i przesyłanie powtórek korzystają z Relay. Po zaakceptowaniu walki możliwe jest połączenie bezpośrednie (P2P).
 Сначала ответьте на вызов.	Najpierw odpowiedz na wyzwanie.
 Введите 8 латинских букв или цифр.	Wpisz 8 liter (A–Z) lub cyfr.
 FBNEO    /    ЭМУЛЯТОР	FBNEO    /    EMULATOR
@@ -1185,3 +1185,24 @@ Wi-Fi и кабель	Wi-Fi i kabel
 Закройте другие окна SF3 Next и запустите клиент снова для переноса профилей.	Zamknij pozostałe okna SF3 Next i uruchom klienta ponownie, aby przenieść profile.
 В папках relay-test и profiles разные ключи p{0}.key. Оба сохранены. Проверьте резервные копии.	Pliki p{0}.key w folderach relay-test i profiles różnią się. Zachowano oba. Sprawdź kopie zapasowe.
 Перенос профилей не завершён. Проверьте ключи и доступ к папкам, затем повторите запуск.	Nie ukończono przenoszenia profili. Sprawdź klucze i dostęp do folderów, a następnie uruchom klienta ponownie.
+~ — оценка пинга через Relay. В бою пинг может отличаться.	~ oznacza szacowany ping przez Relay. W walce ping może być inny.
+Регион	Region
+Последняя оценка —	Ostatnie oszacowanie —
+~ — оценка по региону. В бою пинг может отличаться.	~ oznacza szacunek na podstawie regionu. W walce ping może być inny.
+~ — оценка по региону или через Relay. В бою пинг может отличаться.	~ oznacza szacunek na podstawie regionu lub pomiaru przez Relay. W walce ping może być inny.
+Оценка пинга	Szacowany ping
+Джиттер	Zmienność opóźnienia
+Потери	Utrata pakietów
+Получено ответов	Otrzymane odpowiedzi
+Средний пинг	Średni ping
+Расхождения	Rozbieżności
+Совпадения	Zgodności
+Нет данных для сверки	Brak danych do porównania
+Сохранить отчёт без личных данных	Zapisz raport bez danych osobowych
+Отчёт сохранён. Отправьте его разработчику, если хотите сообщить о проблеме.	Raport zapisany. Aby zgłosić problem, wyślij go twórcy gry.
+Не удалось сохранить отчёт.	Nie udało się zapisać raportu.
+График связи и откатов	Wykres połączenia i cofnięć
+Качество последнего матча	Jakość ostatniego meczu
+Сообщить о проблеме	Zgłoś problem
+Отчёт сохраняется на ПК без ников и IP. Отправка вручную.	Raport jest zapisywany na komputerze bez pseudonimów i adresów IP. Trzeba go wysłać ręcznie.
+Сверка прервалась	Porównanie przerwane

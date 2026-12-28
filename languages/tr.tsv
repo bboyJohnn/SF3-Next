@@ -34,7 +34,7 @@
 Ищут соперника	Sırada
 Ваш Elo	Elo puanın
 Elo соперника	Rakip Elo
-Пинг между вами	Rakip pingi
+Пинг (Relay)	Ping (Relay)
 Подключаемся…	Bağlanıyor…
 Найти матч	Maç bul
 Начать тренировку	Antrenmana başla
@@ -100,7 +100,7 @@ Elo соперника	Rakip Elo
 Имя игрока	Oyuncu adı
 Сохранить	Kaydet
 FBNeo и ROM найдены. Профилей на ПК —	FBNeo ve ROM’lar bulundu. Yerel profiller —
-.\nP2P с резервным маршрутом через Relay.	.\nP2P, gerekirse Relay.
+Лобби, просмотр и передача повторов — через Relay. После принятия матча возможно прямое соединение (P2P).	Lobi, seyirci modu ve tekrar aktarımları Relay kullanır. Maç kabul edildikten sonra doğrudan bağlantı (P2P) kurulabilir.
 Сначала ответьте на вызов.	Önce düelloya yanıt ver.
 Введите 8 латинских букв или цифр.	8 harf (A–Z) veya rakam gir.
 FBNEO    /    ЭМУЛЯТОР	FBNEO    /    EMÜLATÖR
@@ -1185,3 +1185,24 @@ Wi-Fi и кабель	Wi-Fi ve kablo
 Закройте другие окна SF3 Next и запустите клиент снова для переноса профилей.	Profilleri taşımak için diğer SF3 Next pencerelerini kapatıp istemciyi yeniden başlatın.
 В папках relay-test и profiles разные ключи p{0}.key. Оба сохранены. Проверьте резервные копии.	relay-test ve profiles içindeki p{0}.key dosyaları farklı. İkisi de korundu. Yedeklerinizi kontrol edin.
 Перенос профилей не завершён. Проверьте ключи и доступ к папкам, затем повторите запуск.	Profillerin taşınması tamamlanamadı. Anahtarları ve klasör izinlerini kontrol edip yeniden başlatın.
+~ — оценка пинга через Relay. В бою пинг может отличаться.	~ Relay üzerinden tahmini pingi gösterir. Maçtaki ping farklı olabilir.
+Регион	Bölge
+Последняя оценка —	Son tahmin —
+~ — оценка по региону. В бою пинг может отличаться.	~ bölgeye dayalı tahmini gösterir. Maçtaki ping farklı olabilir.
+~ — оценка по региону или через Relay. В бою пинг может отличаться.	~ bölgeye veya Relay ölçümüne dayalı tahmini gösterir. Maçtaki ping farklı olabilir.
+Оценка пинга	Tahmini ping
+Джиттер	Gecikme değişimi
+Потери	Paket kaybı
+Получено ответов	Alınan yanıtlar
+Средний пинг	Ortalama ping
+Расхождения	Uyuşmazlıklar
+Совпадения	Eşleşen örnekler
+Нет данных для сверки	Karşılaştırılacak veri yok
+Сохранить отчёт без личных данных	Raporu kişisel veriler olmadan kaydet
+Отчёт сохранён. Отправьте его разработчику, если хотите сообщить о проблеме.	Rapor kaydedildi. Sorun bildirmek istiyorsanız raporu geliştiriciye gönderin.
+Не удалось сохранить отчёт.	Rapor kaydedilemedi.
+График связи и откатов	Bağlantı ve geri alma grafiği
+Качество последнего матча	Son maçın kalitesi
+Сообщить о проблеме	Sorun bildir
+Отчёт сохраняется на ПК без ников и IP. Отправка вручную.	Rapor, takma adlar ve IP adresleri olmadan bilgisayarınıza kaydedilir. Raporu kendiniz göndermelisiniz.
+Сверка прервалась	Karşılaştırma kesildi

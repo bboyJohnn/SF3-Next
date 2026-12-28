@@ -96,6 +96,20 @@ internal sealed partial class Shell {
             }
             tourView="form";TourRender();Capture("new-event");
             tourEvent=e;tourView="event";
+            var initialPlayers=hall.players;
+            var rival=new PresenceRow{id="opponent",accountId="id5",name=people[5].name,geoMs=34,
+                quality=new PeerReading{route="relay",ms=215,sent=10,received=10}};
+            hall.players=initialPlayers.Concat(new[]{rival}).ToArray();
+            e.matches[5].state="called";TourTab("overview");
+            if(tourReading==null||!tourReading.Text.Contains("~34")||TourRelayMs(rival)!=215||
+               tourReading.Text.Contains("Relay")||tourReading.Text.Contains(Lang.Get("Регион"))||
+               !CheckPingTip(tourReading).Contains("Relay  ·  215"+Lang.Get(" мс"))||
+               !CheckPingTip(tourReading).EndsWith(RegionPingHint,StringComparison.Ordinal))
+                throw new InvalidDataException("Tournament estimate must stay separate from the probe");
+            rival.quality=null;TourQuality();
+            if(TourRelayMs(rival)!=-1||!tourReading.Text.Contains("~34")||CheckPingTip(tourReading)!=RegionPingHint)
+                throw new InvalidDataException("Regional estimate cannot replace a required tournament probe");
+            hall.players=initialPlayers;e.matches[5].state="held";
             foreach(var t in new[]{"overview","players","matches","staff","chat","bracket"}){TourTab(t);Capture("cup-"+t);}
             TourTab("overview");
             var editor=tourEntry;editor.Text="draft 123";editor.Select(2,3);

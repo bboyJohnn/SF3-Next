@@ -34,7 +34,7 @@
 Ищут соперника	Dalam antrean
 Ваш Elo	Elo kamu
 Elo соперника	Elo lawan
-Пинг между вами	Ping lawan
+Пинг (Relay)	Ping (Relay)
 Подключаемся…	Menghubungkan…
 Найти матч	Cari lawan
 Начать тренировку	Mulai latihan
@@ -100,7 +100,7 @@ Elo соперника	Elo lawan
 Имя игрока	Nama pemain
 Сохранить	Simpan
 FBNeo и ROM найдены. Профилей на ПК —	FBNeo dan ROM ditemukan. Profil lokal —
-.\nP2P с резервным маршрутом через Relay.	.\nP2P dengan Relay sebagai cadangan.
+Лобби, просмотр и передача повторов — через Relay. После принятия матча возможно прямое соединение (P2P).	Lobi, mode penonton, dan transfer rekaman pertandingan menggunakan Relay. Koneksi langsung (P2P) dapat dibuat setelah pertandingan diterima.
 Сначала ответьте на вызов.	Jawab tantangan dulu.
 Введите 8 латинских букв или цифр.	Masukkan 8 huruf (A–Z) atau angka.
 FBNEO    /    ЭМУЛЯТОР	FBNEO    /    EMULATOR
@@ -1185,3 +1185,24 @@ Wi-Fi и кабель	Wi-Fi dan kabel
 Закройте другие окна SF3 Next и запустите клиент снова для переноса профилей.	Tutup jendela SF3 Next lainnya dan mulai ulang klien untuk memindahkan profil.
 В папках relay-test и profiles разные ключи p{0}.key. Оба сохранены. Проверьте резервные копии.	Berkas p{0}.key di relay-test dan profiles berbeda. Keduanya disimpan. Periksa cadangan Anda.
 Перенос профилей не завершён. Проверьте ключи и доступ к папкам, затем повторите запуск.	Pemindahan profil belum selesai. Periksa kunci dan izin folder, lalu mulai ulang klien.
+~ — оценка пинга через Relay. В бою пинг может отличаться.	~ menandai perkiraan ping via Relay. Ping saat bertanding bisa berbeda.
+Регион	Wilayah
+Последняя оценка —	Perkiraan terakhir —
+~ — оценка по региону. В бою пинг может отличаться.	~ menandai perkiraan berdasarkan wilayah. Ping saat bertanding bisa berbeda.
+~ — оценка по региону или через Relay. В бою пинг может отличаться.	~ menandai perkiraan berdasarkan wilayah atau Relay. Ping saat bertanding bisa berbeda.
+Оценка пинга	Perkiraan ping
+Джиттер	Jitter
+Потери	Paket hilang
+Получено ответов	Balasan diterima
+Средний пинг	Ping rata-rata
+Расхождения	Tidak cocok
+Совпадения	Cocok
+Нет данных для сверки	Tidak ada data untuk dibandingkan
+Сохранить отчёт без личных данных	Simpan laporan tanpa data pribadi
+Отчёт сохранён. Отправьте его разработчику, если хотите сообщить о проблеме.	Laporan disimpan. Kirimkan ke pengembang jika Anda ingin melaporkan masalah.
+Не удалось сохранить отчёт.	Gagal menyimpan laporan.
+График связи и откатов	Grafik koneksi dan rollback
+Качество последнего матча	Kualitas pertandingan terakhir
+Сообщить о проблеме	Laporkan masalah
+Отчёт сохраняется на ПК без ников и IP. Отправка вручную.	Laporan disimpan di PC tanpa nama panggilan atau alamat IP. Pengiriman dilakukan secara manual.
+Сверка прервалась	Perbandingan terputus

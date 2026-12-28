@@ -394,7 +394,7 @@ internal sealed partial class Shell {
             lastTables=rosterStamp=spaceListStamp="";myTable=null;ClearRoomChat();
             Q<TextBox>("PlayerSearch").Clear();Q<ScrollViewer>("TableScroll").ScrollToTop();
         }
-        var appearance=string.Join("|",reply.players.Select(p=>p.id+"/"+p.avatar+"/"+p.name+"/"+p.elo+"/"+p.country+"/"+p.link+"/"+p.lobbyMs));
+        var appearance=string.Join("|",reply.players.Select(p=>p.id+"/"+p.avatar+"/"+p.name+"/"+p.elo+"/"+p.country+"/"+p.link+"/"+p.lobbyMs+"/"+p.geoMs+"/"+p.quality?.Stamp));
         if(appearance!=portraitStamp){portraitStamp=appearance;lastTables=rosterStamp="";rankKey=null;}
         ObserveTechnical(reply);
         if(offer!=null&&(offer.id==lastFinished||offer.technical!=0&&current==null))offer=null;
@@ -455,7 +455,7 @@ internal sealed partial class Shell {
     void DrawPlayers(){
         var inRoom=(hall.spaces??Array.Empty<Space>()).SelectMany(r=>r.members??Array.Empty<string>()).Distinct().ToArray();
         bool inside=AtSpace&&matchesSelected;
-        string stamp=inside+"#"+string.Join(",",inRoom)+"#"+hall.space?.owner+"#"+string.Join(",",hall.space?.members??Array.Empty<string>())+string.Join("|",hall.players.Select(p=>p.id+" "+p.name+" "+p.status+" "+p.elo+" "+p.link+" "+p.lobbyMs+" "+p.quality?.Stamp+" "+p.accountId));
+        string stamp=inside+"#"+string.Join(",",inRoom)+"#"+hall.space?.owner+"#"+string.Join(",",hall.space?.members??Array.Empty<string>())+string.Join("|",hall.players.Select(p=>p.id+" "+p.name+" "+p.status+" "+p.elo+" "+p.link+" "+p.lobbyMs+" "+p.geoMs+" "+p.quality?.Stamp+" "+p.accountId));
         if(stamp==rosterStamp)return;
         rosterStamp=stamp;
         var box=Q<StackPanel>("Roster");box.Children.Clear();
@@ -525,6 +525,7 @@ internal sealed partial class Shell {
         T("SessionWins2").Text=b?.ToString()??"";
     }
     void DrawOffer(){
+        See("MatchHealth",lastHealth!=null&&!healthDismissed&&current==null&&offer==null&&hall?.watch==null);
         var d=offer;
         if(d?.phase!="incoming")Title="SF3 Next   /   "+nickname;
         if(d==null){

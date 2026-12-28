@@ -14,29 +14,7 @@ internal sealed partial class Shell {
     long invitationEnd,invitationAutoAt,nextDecline;
     int invitationCount;
     bool InvitationOpen=>Q<Grid>("Invitation").Visibility==Visibility.Visible;
-    TextBlock invitationQuality;
-    void ShowLinkQuality(MatchOffer duel){
-        var peer=hall?.players?.FirstOrDefault(p=>p.id==duel.peer);
-        var reading=duel.matched?duel.quality:peer?.quality;
-        if(!duel.matched&&peer!=null&&peer.lobbyMs.HasValue){
-            T("InvitationPing").Text=PingText(peer);
-        }
-        invitationQuality.Visibility=Visibility.Visible;
-        if(reading?.Valid==true){
-            invitationQuality.Text=reading.Describe(false);
-            invitationQuality.ToolTip=reading.Describe(true);
-            invitationQuality.Foreground=BrushOf(reading.Grade==3?"#7EE787":reading.Grade==2?"#EAC54F":"#FF8981");
-        }else{
-            invitationQuality.ToolTip=null;
-            invitationQuality.Foreground=BrushOf(Primer.Muted);
-            invitationQuality.Text=Lang.Code=="ru"?"Нет данных о джиттере и потерях":"Jitter and loss unavailable";
-        }
-    }
     void InitInvitation(){
-        invitationQuality=new TextBlock{FontSize=14,Margin=new Thickness(0,11,0,0),TextWrapping=TextWrapping.Wrap};
-        System.Windows.Automation.AutomationProperties.SetAutomationId(invitationQuality,"InvitationQuality");
-        var area=(StackPanel)((Grid)((StackPanel)T("InvitationLink").Parent).Parent).Parent;
-        area.Children.Add(invitationQuality);
         On("InvitationYes",()=>AnswerInvitation(true));
         On("InvitationNo",()=>AnswerInvitation(false));
         invitationSound.MediaFailed+=(s,e)=>{
@@ -123,6 +101,9 @@ internal sealed partial class Shell {
             if(InvitationOpen)HideInvitation();
             return true;
         }
+        var peer=hall?.players?.FirstOrDefault(p=>p.id==d.peer);
+        var reading=d.matched?d.quality:peer?.quality;
+        var ping=OfferPing(d,peer);
         if(d.id!=invitationId){
             invitationId=d.id;
             invitationEnd=age.ElapsedMilliseconds+1000L*Math.Max(0,d.seconds);
@@ -137,7 +118,6 @@ internal sealed partial class Shell {
             Q<Border>("InvitationPortrait").Child=RoundHead(d.name,56);
             var meta=Q<StackPanel>("InvitationMeta");
             meta.Children.Clear();
-            var peer=hall.players.FirstOrDefault(p=>p.id==d.peer);
             if(peer!=null){
                 int? elo=PlayerElo(peer);
                 if(elo.HasValue){
@@ -146,18 +126,16 @@ internal sealed partial class Shell {
                 }
                 AddFlag(meta,peer.country);
             }
-            int ms=d.matched?d.ping:peer?.lobbyMs??0;
-            T("InvitationPing").Text=ms>=1&&ms<=2000?ms+Lang.Get(" мс"):"—";
-            T("InvitationPing").Foreground=BrushOf(ms<1||ms>2000?"#B2BDCD":ms<=80?"#6DD98D":ms<=140?"#F3CB62":"#FF9288");
-            T("InvitationLink").Text=peer?.link=="wifi"||peer?.link=="cable"?LinkName(peer):Lang.Get("Неизвестно");
             See("Invitation",true);
             Q<Grid>("Invitation").Focus();
             invitationCount++;
-            if(Testing)Note("INVITE "+invitationCount+" "+d.phase+" ranked="+d.matched+" auto="+autoInvitation+" ping="+ms+" link="+(peer?.link??"unknown"));
+            if(Testing)Note("INVITE "+invitationCount+" "+d.phase+" ranked="+d.matched+" auto="+autoInvitation+" ping="+ping.Relay+" link="+(peer?.link??"unknown"));
             RingInvitation();
         }
-        ShowLinkQuality(d);
-        ShowDelayForecast(d);
+        // Refresh both values even when a previous probe expires.
+        T("InvitationPing").Text=ping.Text;
+        SetPingInfo(T("InvitationPing"),ping,reading);
+        T("InvitationLink").Text=peer?.link=="wifi"||peer?.link=="cable"?LinkName(peer):Lang.Get("Неизвестно");
         // The master owns the absolute startup deadline. A later poll must not renew it.
         invitationEnd=Math.Min(invitationEnd,age.ElapsedMilliseconds+1000L*Math.Max(0,d.seconds));
         TickInvitation();

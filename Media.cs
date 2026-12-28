@@ -203,8 +203,7 @@ internal sealed partial class Shell {
     static int DelayFor(int choice,MatchOffer duel,PresenceRow peer,out bool poor){
         bool ranked=duel?.matched==true;
         var reading=ranked?duel.quality:peer?.quality;
-        int ms=ranked?duel.ping:peer?.lobbyMs??0;
-        if(ms<1||ms>2000)ms=0;
+        int ms=RelayMs(ranked?duel.ping:peer?.lobbyMs,reading);
         int cushion=0;
         bool measured=reading?.Valid==true;
         if(measured){
@@ -227,18 +226,6 @@ internal sealed partial class Shell {
         int frames=DelayForOffer(choice,FromHall?offer:null,out bool poor);
         if(Testing&&FromHall)Note("INPUT_DELAY frames="+frames+" auto="+(choice==AutomaticDelay)+" poor="+poor);
         return frames;
-    }
-    void ShowDelayForecast(MatchOffer duel){
-        // ShowLinkQuality rebuilt the quality label for this offer.
-        int choice=CurrentDelay();
-        int n=DelayForOffer(choice,duel,out bool poor);
-        string mode=choice==AutomaticDelay?"  ·  "+Lang.Get("Автоматически"):"";
-        invitationQuality.Text+="\n"+Lang.Get("Задержка GGPO")+"  ·  "+DelayLabel(n)+mode;
-        if(poor){
-            invitationQuality.Foreground=BrushOf("#FF8981");
-            if(duel.matched&&duel.quality?.Grade!=1)
-                invitationQuality.Text+="  ·  "+Lang.Get("Высокий пинг");
-        }
     }
     static string DelayLabel(int n)=>n==AutomaticDelay?Lang.Get("Автоматически"):
         n+(n==1?Lang.Get(" кадр"):n==0||n>=5?Lang.Get(" кадров"):Lang.Get(" кадра"));

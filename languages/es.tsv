@@ -34,7 +34,7 @@
 Ищут соперника	En cola
 Ваш Elo	Tu Elo
 Elo соперника	Elo del rival
-Пинг между вами	Ping entre ambos
+Пинг (Relay)	Ping (Relay)
 Подключаемся…	Conectando…
 Найти матч	Buscar partida
 Начать тренировку	Entrenar
@@ -100,7 +100,7 @@ Elo соперника	Elo del rival
 Имя игрока	Nombre del jugador
 Сохранить	Guardar
 FBNeo и ROM найдены. Профилей на ПК —	FBNeo y ROM detectados. Perfiles en este PC —
-.\nP2P с резервным маршрутом через Relay.	.\nP2P con Relay como ruta de respaldo.
+Лобби, просмотр и передача повторов — через Relay. После принятия матча возможно прямое соединение (P2P).	La sala, el modo espectador y el envío de repeticiones usan Relay. Tras aceptar el combate, es posible una conexión directa (P2P).
 Сначала ответьте на вызов.	Responde al reto primero.
 Введите 8 латинских букв или цифр.	Introduce 8 letras latinas o números.
 FBNEO    /    ЭМУЛЯТОР	FBNEO    /    EMULADOR
@@ -1185,3 +1185,24 @@ Wi-Fi и кабель	Wi-Fi y cable
 Закройте другие окна SF3 Next и запустите клиент снова для переноса профилей.	Cierra las demás ventanas de SF3 Next y reinicia el cliente para transferir los perfiles.
 В папках relay-test и profiles разные ключи p{0}.key. Оба сохранены. Проверьте резервные копии.	Los archivos p{0}.key de relay-test y profiles son diferentes. Se conservaron ambos. Revisa tus copias de seguridad.
 Перенос профилей не завершён. Проверьте ключи и доступ к папкам, затем повторите запуск.	La transferencia de perfiles está incompleta. Revisa las claves y los permisos de las carpetas y reinicia el cliente.
+~ — оценка пинга через Relay. В бою пинг может отличаться.	~ indica el ping estimado por Relay. Puede variar durante el combate.
+Регион	Región
+Последняя оценка —	Última estimación —
+~ — оценка по региону. В бою пинг может отличаться.	~ indica una estimación por región. El ping puede variar en combate.
+~ — оценка по региону или через Relay. В бою пинг может отличаться.	~ indica una estimación por región o por Relay. El ping puede variar en combate.
+Оценка пинга	Ping estimado
+Джиттер	Variación de latencia
+Потери	Pérdida de paquetes
+Получено ответов	Respuestas recibidas
+Средний пинг	Ping medio
+Расхождения	Discrepancias
+Совпадения	Coincidencias
+Нет данных для сверки	No hay datos para comparar
+Сохранить отчёт без личных данных	Guardar informe sin datos personales
+Отчёт сохранён. Отправьте его разработчику, если хотите сообщить о проблеме.	Informe guardado. Envíalo al desarrollador si quieres notificar un problema.
+Не удалось сохранить отчёт.	No se pudo guardar el informe.
+График связи и откатов	Gráfico de conexión y rollback
+Качество последнего матча	Calidad de la última partida
+Сообщить о проблеме	Notificar un problema
+Отчёт сохраняется на ПК без ников и IP. Отправка вручную.	El informe se guarda en tu PC sin apodos ni direcciones IP. El envío es manual.
+Сверка прервалась	Comparación interrumpida

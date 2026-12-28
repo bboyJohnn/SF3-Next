@@ -9,14 +9,14 @@ $ErrorActionPreference='Stop'
 $zip=(Get-Item -LiteralPath $Package).FullName
 $dest=$ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Destination)
 if(Test-Path -LiteralPath $dest){throw 'Choose a new output directory. Never build over an installation.'}
-$expected='dcc0b97fc7a7939134529308bc9ee1af8e427883956dd0e67ac30851d66dd053'
+$expected='995d88ecf86becb1ab15bb21022d5c61f5eb22d5671f0683eef63969a91af483'
 
 # Never run or load code from the input package. Reuse its resources and
 # original third-party components, including all their license notices.
 $inputFile=[IO.File]::OpenRead($zip)
 try {
     if((Get-FileHash -InputStream $inputFile -Algorithm SHA256).Hash -ne $expected){
-        throw 'Expected the unmodified SF3-Next-0.9.63-windows-x64.zip. Check its SHA-256.'
+        throw 'Expected the unmodified SF3-Next-0.9.70-windows-x64.zip. Check its SHA-256.'
     }
     $inputFile.Position=0
     $archive=[IO.Compression.ZipArchive]::new($inputFile,[IO.Compression.ZipArchiveMode]::Read)
@@ -32,7 +32,7 @@ $csc=Join-Path $vs 'MSBuild\Current\Bin\Roslyn\csc.exe'
 $base=@('/noconfig','/nostdlib+','/nologo','/langversion:latest','/platform:x64','/optimize+','/codepage:65001','/deterministic+','/warnaserror+')
 $base+=@('mscorlib','System','System.Core')|ForEach-Object{"/r:$fx\$_.dll"}
 $refs=@('System.IO.Compression','System.Web.Extensions','System.Drawing','System.Windows.Forms','System.Xml','System.Xaml','WPF\WindowsBase','WPF\PresentationCore','WPF\PresentationFramework','WPF\UIAutomationTypes','WPF\UIAutomationProvider')|ForEach-Object{"/r:$fx\$_.dll"}
-$src=@('App','TournamentModels','TournamentIcons','TournamentBracket','Tournaments','TournamentForm','TournamentDetails','TournamentProfile','TournamentTests','Palettes','Notices','ProfileKeys','GameSetup','AccountArchive','AccountWindow','Navigation','GamepadNav','Theme','TextPolicy','SystemCheck','GraphicsProbe','StartupDialog','ReleaseClient','UpdateInstall','RomCheck','HudOptions','MatchHud','NetworkLink','LobbyNetwork','Countries','Language','LanguagePanel','Controllers','PortraitArt','Personalize','Arcade','Emoji','Media','Session','Lobby','LobbyWire','LobbyTest','Tables','Spectator','Layout','Replays','Series','Boards','Responsive','Ranks','Profile','PlayerCard','ProfileTest','CloudReplay','Spaces','GeneralChat','SpacesTest','Training','Social','SocialTest','Matchmaking','Invitation','MatchTest','EmulatorPanel','EmulatorOptions')|ForEach-Object{"$PSScriptRoot\$_.cs"}
+$src=@('App','TournamentModels','TournamentIcons','TournamentBracket','Tournaments','TournamentForm','TournamentDetails','TournamentProfile','TournamentTests','Palettes','Notices','ProfileKeys','GameSetup','ConnectionSamples','MatchHealth','AccountArchive','AccountWindow','Navigation','GamepadNav','Theme','TextPolicy','SystemCheck','GraphicsProbe','StartupDialog','ReleaseClient','UpdateInstall','RomCheck','HudOptions','MatchHud','NetworkLink','LobbyNetwork','Countries','Language','LanguagePanel','Controllers','PortraitArt','Personalize','Arcade','Emoji','Media','Session','Lobby','LobbyWire','LobbyTest','Tables','Spectator','Layout','Replays','Series','Boards','Responsive','Ranks','Profile','PlayerCard','ProfileTest','CloudReplay','Spaces','GeneralChat','SpacesTest','Training','Social','SocialTest','Matchmaking','Invitation','MatchTest','EmulatorPanel','EmulatorOptions')|ForEach-Object{"$PSScriptRoot\$_.cs"}
 
 function Export-Sf3Resources([string]$File, [string]$Work) {
     $stream=[IO.File]::OpenRead($File)
@@ -70,13 +70,21 @@ try {
     # Compile the real launcher with its RC file and matching release icon.
     $native=Join-Path $work 'bootstrap'
     [void][IO.Directory]::CreateDirectory($native)
-    foreach($f in 'Start.cpp','Start.manifest','Start.rc','Build.ps1'){
+    foreach($f in 'Start.cpp','Start.manifest','Start.rc','Build.ps1','Integrity.h'){
         Copy-Item -LiteralPath "$PSScriptRoot\bootstrap\$f" -Destination $native
     }
-    & "$native\Build.ps1" -Destination $dest
-    $pins=foreach($bin in 'system/sf3-net.exe','emulator/sf3-fbneo.exe','SF3-Next.exe'){
+    . "$PSScriptRoot\Check-Launcher.ps1"
+    if(!('Sf3BuildIdentity' -as [type])){Add-Type -Path "$PSScriptRoot\bootstrap\BuildIdentity.cs"}
+    $linked=Join-Path $work 'link'
+    $template=Join-Path $work 'template'
+    [void][IO.Directory]::CreateDirectory($template)
+    & "$native\Build.ps1" -Destination $linked
+    [Sf3BuildIdentity]::Build($linked,$template,$true)
+    $canonical=(Get-FileHash -LiteralPath "$template\SF3-Next.exe").Hash.ToLowerInvariant()
+    $pins=foreach($bin in 'system/sf3-net.exe','emulator/sf3-fbneo.exe'){
         (Get-FileHash -LiteralPath "$dest\$bin").Hash.ToLowerInvariant()+'  '+$bin
     }
+    $pins+=($canonical+'  launcher.template')
     [IO.File]::WriteAllLines($resources['update.hashes'],[string[]]$pins,[Text.Encoding]::ASCII)
 
     # Keep manifest order and the SF3-Next assembly name for WPF pack URIs.
@@ -90,6 +98,10 @@ try {
     if($LASTEXITCODE){throw 'Client build failed.'}
     Move-Item -LiteralPath "$dest\system\SF3-Next.exe" -Destination "$dest\system\client.exe" -Force
 
+    [Sf3BuildIdentity]::Build($linked,$dest,$false)
+    $clientHash=(Get-FileHash -LiteralPath "$dest\system\client.exe").Hash
+    $bound=Get-Sf3LauncherTemplateHash "$dest\SF3-Next.exe" $clientHash
+    if($bound -cne $canonical){throw 'Launcher identity mismatch after completing the resource'}
     $manifest=Join-Path $dest 'SHA256SUMS.txt'
     $lines=foreach($line in [IO.File]::ReadAllLines($manifest)){
         $name=$line.Substring(66)
@@ -99,7 +111,7 @@ try {
     "Built $dest\SF3-Next.exe"
 } finally {
     # This directory was created above for this invocation only.
-    foreach($folder in @((Join-Path $work 'bootstrap'),$work)){
+    foreach($folder in @((Join-Path $work 'bootstrap'),(Join-Path $work 'template'),(Join-Path $work 'link'),$work)){
         if([IO.Directory]::Exists($folder)){
             foreach($file in [IO.Directory]::GetFiles($folder)){[IO.File]::Delete($file)}
             [IO.Directory]::Delete($folder)

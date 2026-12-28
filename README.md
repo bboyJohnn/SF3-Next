@@ -9,32 +9,30 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/bboyJohnn/SF3-Next/releases/download/v0.9.63/SF3-Next-0.9.63-windows-x64.zip"><strong>⬇ Download for Windows</strong></a>
+  <a href="https://github.com/bboyJohnn/SF3-Next/releases/download/v0.9.70/SF3-Next-0.9.70-windows-x64.zip"><strong>⬇ Download for Windows</strong></a>
   &nbsp; · &nbsp; <a href="https://discord.gg/NkuJc5cvu"><strong>💬 Join Discord</strong></a>
   &nbsp; · &nbsp; <a href="https://github.com/bboyJohnn/SF3-Next/issues">Report a bug</a>
 </p>
 
-<p align="center"><sub>ALPHA &nbsp; / &nbsp; 0.9.63 GUIDE &nbsp; / &nbsp; FBNeo &nbsp; + &nbsp; GGPO rollback &nbsp; / &nbsp; Iroh over QUIC</sub></p>
+<p align="center"><sub>ALPHA &nbsp; / &nbsp; 0.9.70 &nbsp; / &nbsp; FBNeo &nbsp; + &nbsp; GGPO rollback &nbsp; / &nbsp; Iroh over QUIC</sub></p>
 
-[First launch](#first-launch) · [Play](#play) · [Ranked sets](#ranked-sets) · [Tournaments](#tournaments) · [Training](#training) · [Replays](#replays) · [Account](#account) · [Help](#help) · [Source](#source-materials) · [Credits](#credits)
+[First launch](#first-launch) · [Play](#play) · [Network graph](#network-graph) · [Match report](#match-report) · [Ranked sets](#ranked-sets) · [Tournaments](#tournaments) · [Training](#training) · [Replays](#replays) · [Account](#account) · [Help](#help) · [Source](#source-materials) · [Credits](#credits)
 
 > [!NOTE]
-> **New installation?** Download the Windows ZIP above and start `SF3-Next.exe`. The separate `-portable-x64.zip` asset is for older clients using the built-in updater. The screenshots show the 0.9.58 interface with sample players, messages and results.
+> **Testing the netcode?** Try the [network graph](#network-graph) and share a [match report](#match-report) with your feedback. The home, settings, training and match report screenshots use 0.9.70 with sample players. The in-game graph comes from a two-player test with simulated delay. Some other examples show earlier builds.
 
 ## First launch
-
-**New in 0.9.63** · After a successful update, SF3 Next verifies the installed files and removes the temporary backup. The old Russian folder guide is removed if it has no local edits. Your account backups, settings and replays stay in place.
 
 Use **Windows 10 or 11 x64** with **.NET Framework 4.8 or later**. The portable ZIP includes the emulator and network software. You can play without a Fightcade installation, a GitHub account or developer tools.
 
 > [!IMPORTANT]
-> **Already playing?** Finish your match, back up your account and close extra windows. Choose **Update and restart** in SF3 Next. Your current video preset, controls, account and folder layout stay in place. For the new single-launcher layout, extract the full Windows ZIP into a new, empty folder. Keep the same Windows account to retain your profile and local replays. Once your keys have migrated, use 0.9.61 or later.
+> **Install 0.9.70 in a new, empty folder.** New profiles start with the CRT 3×3 video preset. Existing video settings are preserved. Keep your existing Windows profile and key. If you already play, back up your account, finish any match and close SF3 Next. Keep your old installation separate. Your Windows profile stores your account and replays.
 
-1. Download [**SF3-Next-0.9.63-windows-x64.zip**](https://github.com/bboyJohnn/SF3-Next/releases/download/v0.9.63/SF3-Next-0.9.63-windows-x64.zip). You can verify the ZIP against [SHA256SUMS.txt](https://github.com/bboyJohnn/SF3-Next/releases/download/v0.9.63/SHA256SUMS.txt).
+1. Download [SF3 Next 0.9.70 for Windows x64](https://github.com/bboyJohnn/SF3-Next/releases/download/v0.9.70/SF3-Next-0.9.70-windows-x64.zip). You can check the [SHA-256 checksum](https://github.com/bboyJohnn/SF3-Next/releases/download/v0.9.70/SHA256SUMS.txt). This alpha is unsigned. Keep security protections enabled and stop if a security alert appears.
 2. **Extract the entire ZIP** to a new folder you can write to. Never extract it over an older installation.
 3. Put your own **`sfiii3.zip`** and **`sfiii3nr1.zip`** in `ROMs`, or point the client to a folder containing both. Keep these two archives zipped.
 4. Run **`SF3-Next.exe`** in the top-level folder. It checks Windows and .NET before starting the client. Use this launcher every time.
-5. On first launch, choose a nickname and confirm your game folder. The client verifies the game files. Your first online connection creates a player ID and opens global chat.
+5. New players start in English. Use the language menu on the welcome screen, enter a nickname and confirm your game folder. Returning players keep their language. The client verifies the game files. Your first online connection creates a player ID and opens global chat.
 6. Open **Settings → Client → Back up account** before switching computers.
 
 <details>
@@ -108,14 +106,18 @@ Both players have **10 seconds** to request another game. Release any held butto
 
 ### Connection and display
 
-SF3 Next uses GGPO rollback over Iroh and QUIC. The clients try a direct **P2P** path and can use a **Relay** when a direct route is unavailable. Before a match, check ping, jitter and packet loss. A short sample can change during play.
+**Before a match** · A value such as ~20 ms is an estimate based on approximate network regions. The server looks up both connections in an offline database, groups locations into broad areas and sends only a rounded estimate to the players. The profile flag has no effect. VPNs and indirect routes can skew this estimate. [IP Geolocation by DB-IP](https://db-ip.com) uses [City Lite](https://db-ip.com/db/download/ip-to-city-lite) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+The client checks connectivity through a relay. Hover over the ping in a match offer or focus the info button to see the relay measurement. The actual match ping becomes available once you connect. When no regional estimate is available, the lobby shows the relay round trip if measured. Ranked and ping-limited tournament matches require a successful check and compare the lower of the regional estimate and the measured relay round trip against the limit. A missing measurement never triggers a direct fallback.
+
+**Playing** · Both players must mark themselves ready at the table. For a challenge, the challenger sends the invitation and the other player accepts. Ranked play requires both players to accept, including any auto-accept preference they have enabled. Only then can the game try direct P2P using GGPO rollback over Iroh and QUIC. If the direct path is unavailable, the match can run through a relay. Automatic input delay uses the measured direct latency when available at launch. On relay, a slower measured path can raise the initial delay. Delay stays fixed during play. Manual settings stay unchanged.
 
 In a match, **ping appears next to your opponent**. The rollback frame count and route appear on your side. Viewers see the players and score without either player’s network readout.
 
 | Settings | What you can change |
 | --- | --- |
 | **Appearance** | Theme, wallpaper, player list side and width, connection icons or signal bars |
-| **Game** | Match overlay, input delay, in-game chat, rematch timer and confirmation indicators. Hiding the timer leaves the deadline unchanged. |
+| **Game** | Match overlay, network graph, input delay, in-game chat, rematch timer and confirmation indicators. Hiding the timer leaves the deadline unchanged. |
 | **Match acceptance** | Automatically accept a ranked match you searched for. Direct challenges still require a response. |
 | **Client** | Language, account backup and local music. Add your own MP3s to `Music`. Playback pauses during matches. |
 | **Emulator** | Video, sound, emulation and keyboard or gamepad controls |
@@ -124,6 +126,43 @@ In a match, **ping appears next to your opponent**. The rollback frame count and
   <img src="docs/screenshots/appearance.png" width="82%" alt="Appearance settings with themes, backgrounds and player list options">
   <br><sub>Settings → Appearance · Customize the lobby without changing the game.</sub>
 </p>
+
+## Network graph
+
+Open **Settings → Game → Network and rollback graph**, select **On**, then **Save** before your next online match. The graph starts off by default. You can show it even with the top bar hidden.
+
+<p align="center">
+  <img src="docs/screenshots/network-graph.png" width="768" alt="The P, J and R plots at the bottom of a two-player match">
+  <br><sub>Read the newest values on the right of each trace. The game keeps running while you monitor the connection.</sub>
+</p>
+
+| Row | What it shows | How to read it |
+| --- | --- | --- |
+| **P** | Ping in milliseconds | A higher round trip means your inputs take longer to reach the other player. |
+| **J** | Jitter in milliseconds | Spikes mean the time between sending a packet and getting a reply is changing. |
+| **R** | Rollback depth in frames | A spike shows how far GGPO had to rewind to apply late input. |
+
+A match can start on **Relay** and switch to **P2P** if a direct route becomes available. The graph starts a new trace when the route changes. A dash means a fresh measurement is unavailable. The input delay stays fixed until you start a new session.
+
+<details>
+<summary><strong>Where is the switch?</strong></summary>
+
+![Settings, Game, Network and rollback graph](docs/screenshots/game-settings.png)
+
+</details>
+
+## Match report
+
+After an online session, check **Last match quality** below the player list. If you dismiss the card, open **Settings → Client** while the app is still running. Select **Report a problem** to save a JSON file on your PC. Review it and share it yourself if you want help.
+
+![Example of a completed session with average ping, jitter, maximum rollback and matching samples](docs/screenshots/match-quality.png)
+
+- **Average ping** covers measured samples from the session. The report counts P2P and Relay samples separately. Jitter is the average absolute change between consecutive round trips on the same route. The live graph smooths these changes.
+- **RB max** is the deepest rollback recorded across the session, including rematches.
+- **Matching samples** count comparisons of the same confirmed frame on both PCs. Clients exchange a checksum of the game's main RAM every 60 confirmed frames. They do not compare the entire emulator state. Older clients may provide no samples. A missing sample does not count as a mismatch.
+- **DESYNC** appears on the graph after two mismatches. Treat it as a reason to compare what each player saw. It cannot change a score or decide a match. If comparisons stop for 600 confirmed frames after the first comparison, the report marks the interruption until comparisons resume.
+
+The report includes the client version, network measurements, delay, comparison counts, first mismatched frame and session flags. It excludes names, IDs, IP addresses, account keys, chat, input history and the checksums themselves. Nothing is uploaded by the report button. When a comparison fails, the client also keeps the most recent mismatch report for that profile in `%LOCALAPPDATA%\SF3Next\client\diagnostics`.
 
 ## Ranked sets
 
@@ -207,13 +246,13 @@ To edit bindings in FBNeo, launch a game from SF3 Next, press <kbd>F5</kbd> and 
 
 - **On this PC** · Open **Replays**, select a game and choose **Watch replay**. Local playback needs the two game archives and works offline.
 - **From another player** · In **Replays → Match history**, choose an online player. Eligible recordings come from that player’s client. If the owner disconnects, try again when they return.
-- **Live viewing** · The table host sends confirmed inputs to authorized viewers over Iroh. You can follow rematches with the running score. Joining a long set late can take time.
+- **Live viewing** · The table host sends confirmed inputs to authorized viewers over an encrypted Iroh relay connection. You can follow rematches with the running score. Joining a long set late can take time.
 
 The room service keeps match results and replay references with checksums. **Replay files stay on player devices.** The service manages viewer access without buffering the input stream.
 
 ## Account
 
-**Account migration since 0.9.60** · Close older copies of SF3 Next before opening the new client. On first launch the client moves existing account keys from `%LOCALAPPDATA%\SF3Next\relay-test` to `%LOCALAPPDATA%\SF3Next\profiles`. If interrupted, start the new client again. If two different keys share a filename, both are preserved and sign-in is paused. Check your backups before making any changes. Versions before 0.9.60 still look in the old folder. Use 0.9.61 or later for online play.
+**Account migration since 0.9.60** · Close older copies of SF3 Next before opening the new client. On first launch the client moves existing account keys from %LOCALAPPDATA%\SF3Next\relay-test to %LOCALAPPDATA%\SF3Next\profiles. If interrupted, start the new client again. If two different keys share a filename, both are preserved and sign-in is paused. Check your backups before making any changes. Versions before 0.9.60 still look in the old folder. Use 0.9.65 or later for relay-only lobby measurements and 0.9.66 or later for regional estimates.
 
 Your nickname can change. Your player ID stays tied to a private key in your Windows profile. Sharing your public ID is enough to identify you. Keep the key and backups private.
 
@@ -221,7 +260,7 @@ Your nickname can change. Your player ID stays tied to a private key in your Win
 2. Store the `.sf3account` file and password separately. Copy your replays, music and game files separately too.
 3. On a fresh Windows profile, choose **Restore account** before registering a new player. Restoring will not overwrite a different account. A forgotten backup password cannot be recovered.
 
-The server stores profile data, tournament entries, match results, rating history, friend requests and private messages. Private messages are **not end-to-end encrypted**. Direct connections, including network checks, may expose your IP address to another player. A relay can forward encrypted traffic.
+The server stores profile data, tournament entries, match results, rating history, friend requests and private messages. Private messages are **not end-to-end encrypted**. Lobby checks, live viewing and replay transfers use a separate relay-only connection in this version. The relay operator sees connection addresses. A direct game connection can reveal your IP address to the opponent. Earlier client versions may probe directly before a match. Both players should update.
 
 ## Help
 
@@ -249,20 +288,22 @@ Open **Settings → Client → Network diagnostics** to check the lobby and rela
 <details>
 <summary><strong>The update check failed</strong></summary>
 
-The client checks public GitHub Releases at startup. You can still open the client if GitHub is unavailable. Retry from Settings. If the built-in update is unavailable, follow the [fresh installation steps](#first-launch).
+The client checks public GitHub Releases at startup. You can still open the client if GitHub is unavailable. Retry from Settings. After a successful update, the client verifies the installed files and removes the temporary backup. Account backups and replays are kept separately.
 
 </details>
 
 <details>
 <summary><strong>I found a bug</strong></summary>
 
-[Open an issue](https://github.com/bboyJohnn/SF3-Next/issues) or ask in [Discord](https://discord.gg/NkuJc5cvu). Include the client and Windows versions, game mode, steps to reproduce, expected result and actual error. For network issues, include the route and approximate ping. Hide private details in screenshots. Never attach credentials, account backups or game files.
+[Open an issue](https://github.com/bboyJohnn/SF3-Next/issues) or ask in [Discord](https://discord.gg/NkuJc5cvu). Include the client and Windows versions, game mode, steps to reproduce, expected result and actual error. For network issues, include the [match report](#match-report) if available and describe what each player saw. Hide private details in screenshots. Never attach credentials, account backups or game files.
 
 </details>
 
 ## Source materials
 
 The Windows client source lives at the repository root. Start with [App.cs](App.cs) and [Main.xaml](Main.xaml), or use [Build.ps1](Build.ps1) to compile the launcher and desktop client. See the [build guide](docs/BUILD.md) and the [MIT license](LICENSE) for the original code.
+
+GitHub’s automatic **Source code** downloads contain the repository files. The Windows package for this guide is `SF3-Next-0.9.70-windows-x64.zip`.
 
 - **Fresh install** — Find the corresponding FBNeo, GGPO and network source materials in `licenses/SF3-Sources.zip` inside the portable package.
 - **After an in-app update** — The archive on disk may belong to your previous version. Open **Settings**, find the licenses and sources panel and export the archive embedded in your running client.
@@ -274,7 +315,7 @@ SF3 Next is an independent fan project, unaffiliated with Capcom. Game names, ar
 See `LICENSE`, `NOTICE.md` and the `licenses` folder in the portable package for component credits and license terms.
 
 <p align="center">
-  <a href="#sf3-next">↑ Back to top</a> &nbsp; · &nbsp; <a href="https://github.com/bboyJohnn/SF3-Next/releases/download/v0.9.63/SF3-Next-0.9.63-windows-x64.zip"><strong>Download SF3 Next</strong></a>
+  <a href="#sf3-next">↑ Back to top</a> &nbsp; · &nbsp; <a href="https://github.com/bboyJohnn/SF3-Next/releases/download/v0.9.70/SF3-Next-0.9.70-windows-x64.zip"><strong>Download SF3 Next</strong></a>
   &nbsp; · &nbsp; <a href="https://discord.gg/NkuJc5cvu">Join Discord</a>
   &nbsp; · &nbsp; <a href="https://github.com/bboyJohnn/SF3-Next/issues">Report a bug</a>
 </p>

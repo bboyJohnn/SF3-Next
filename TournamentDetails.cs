@@ -50,11 +50,14 @@ internal sealed partial class Shell {
     string TourMe=>hall?.accountId??"";
     bool TourIn(TourMatch m)=>m.left==TourMe||m.right==TourMe;
     bool TourConfirm(string value)=>!Preview&&MessageBox.Show(this,value,"SF3 Next",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes;
+    static int TourRelayMs(PresenceRow peer)=>peer?.quality?.Valid==true?peer.quality.ms:-1;
     void TourQuality(){
         if(tourReading==null)return;
-        var q=hall?.players?.FirstOrDefault(p=>p.accountId==tourEnemy)?.quality;
-        var info=q?.Valid==true?q.ms+" "+Lang.Get("мс")+"   /   "+(q.route=="direct"?"P2P":"Relay"):TT("Пинг не измерен","Ping unavailable");
+        var peer=hall?.players?.FirstOrDefault(p=>p.accountId==tourEnemy);
+        var ping=new PingEstimate(peer?.geoMs,TourRelayMs(peer));
+        var info=ping.Ms>0?ping.Text:TT("Пинг не измерен","Ping unavailable");
         tourReading.Text=info+"   ·   "+TT("Стол ","Table ")+tourTable;
+        SetPingInfo(tourReading,ping,peer?.quality);
     }
     static string TourReason(string reason){
         switch(reason){
@@ -68,9 +71,9 @@ internal sealed partial class Shell {
     }
     void TourReady(TourEvent e,TourMatch m){
         var remote=m.left==TourMe?m.right:m.left;
-        var q=hall?.players?.FirstOrDefault(p=>p.accountId==remote)?.quality;
-        int ms=q?.Valid==true?q.ms:-1;
-        if(e.maxPing>0&&(ms<0||ms>e.maxPing)){TourNotice(TourError("tour_ping"));return;}
+        // A capped event requires a real probe. Only the master applies the cap.
+        int ms=TourRelayMs(hall?.players?.FirstOrDefault(p=>p.accountId==remote));
+        if(e.maxPing>0&&ms<0){TourNotice(TourError("tour_ping"));return;}
         TourSend("ready",new{id=e.id,match=m.id,ping=ms});
     }
     FrameworkElement TourDetail(TourEvent e){
@@ -96,13 +99,15 @@ internal sealed partial class Shell {
         if(my!=null&&e.state=="live"){
             var enemy=my.left==TourMe?my.right:my.left;
             bool ready=my.left==TourMe?my.leftReady:my.rightReady;
-            tourReading=TL("",13,Ice54);tourEnemy=enemy;tourTable=my.table;TourQuality();
+            tourReading=TL("",13,Ice54);
+            var pingInfo=new Button{Name="TournamentPingInfo",Style=(Style)Q<Grid>("CanvasRoot").FindResource("PingInfo"),Content=tourReading};
+            tourEnemy=enemy;tourTable=my.table;TourQuality();
             var launch=TA(ready?TT("Вы готовы","Ready"):TT("Готов к бою","Ready to play"),()=>TourReady(e,my),!ready);launch.IsEnabled=!ready;
             tourDeadline=my.until;tourRecovery=my.reason=="reconnect";
             tourTime=TL(TourClock(tourDeadline,tourRecovery),17,Gold54,true);
             if(my.reason=="reconnect")top.Children.Add(TM(TL(TT("Связь прервалась. Подтвердите готовность заново. Счёт сохранён.","Disconnected. Ready up again to resume from the confirmed score."),14,Gold54,true),0,0,0,7));
             top.Children.Add(TM(TB(TG("* 85 Auto",TS(TL("FT"+my.target+"    /    "+TT("Соперник   ","Opponent   ")+TourName(e,enemy),16,White54,true),
-              tourReading),tourTime,launch),"#1B3041",11,7,"#35577B"),0,0,0,10));
+              pingInfo),tourTime,launch),"#1B3041",11,7,"#35577B"),0,0,0,10));
         }
         FrameworkElement content;
         switch(tourTab){

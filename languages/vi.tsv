@@ -34,7 +34,7 @@
 Ищут соперника	Đang tìm trận
 Ваш Elo	Elo của bạn
 Elo соперника	Elo đối thủ
-Пинг между вами	Ping giữa hai bên
+Пинг (Relay)	Ping (Relay)
 Подключаемся…	Đang kết nối…
 Найти матч	Tìm trận
 Начать тренировку	Bắt đầu luyện tập
@@ -100,7 +100,7 @@ Elo соперника	Elo đối thủ
 Имя игрока	Tên người chơi
 Сохранить	Lưu
 FBNeo и ROM найдены. Профилей на ПК —	Đã tìm thấy FBNeo và ROM. Số hồ sơ trên máy —
-.\nP2P с резервным маршрутом через Relay.	.\nKết nối P2P, dự phòng qua Relay.
+Лобби, просмотр и передача повторов — через Relay. После принятия матча возможно прямое соединение (P2P).	Sảnh, chế độ xem và việc truyền bản phát lại đều dùng Relay. Sau khi chấp nhận trận đấu, người chơi có thể kết nối trực tiếp (P2P).
 Сначала ответьте на вызов.	Hãy trả lời lời thách đấu trước.
 Введите 8 латинских букв или цифр.	Nhập 8 chữ cái (A–Z) hoặc chữ số.
 FBNEO    /    ЭМУЛЯТОР	FBNEO    /    GIẢ LẬP
@@ -1185,3 +1185,24 @@ Wi-Fi и кабель	Wi-Fi và mạng dây
 Закройте другие окна SF3 Next и запустите клиент снова для переноса профилей.	Đóng các cửa sổ SF3 Next khác rồi khởi động lại ứng dụng để chuyển hồ sơ.
 В папках relay-test и profiles разные ключи p{0}.key. Оба сохранены. Проверьте резервные копии.	Hai tệp p{0}.key trong relay-test và profiles khác nhau. Cả hai đã được giữ lại. Hãy kiểm tra bản sao lưu.
 Перенос профилей не завершён. Проверьте ключи и доступ к папкам, затем повторите запуск.	Chưa chuyển xong hồ sơ. Hãy kiểm tra khóa và quyền truy cập thư mục rồi khởi động lại.
+~ — оценка пинга через Relay. В бою пинг может отличаться.	~ là ping ước tính qua Relay. Ping trong trận có thể khác.
+Регион	Khu vực
+Последняя оценка —	Ước tính gần nhất —
+~ — оценка по региону. В бою пинг может отличаться.	~ là ước tính theo khu vực. Ping trong trận có thể khác.
+~ — оценка по региону или через Relay. В бою пинг может отличаться.	~ là ước tính theo khu vực hoặc qua Relay. Ping trong trận có thể khác.
+Оценка пинга	Ping ước tính
+Джиттер	Độ dao động
+Потери	Mất gói
+Получено ответов	Phản hồi đã nhận
+Средний пинг	Ping trung bình
+Расхождения	Số lần không khớp
+Совпадения	Số lần khớp
+Нет данных для сверки	Không có dữ liệu để đối chiếu
+Сохранить отчёт без личных данных	Lưu báo cáo không kèm dữ liệu cá nhân
+Отчёт сохранён. Отправьте его разработчику, если хотите сообщить о проблеме.	Đã lưu báo cáo. Hãy gửi báo cáo cho nhà phát triển nếu bạn muốn báo lỗi.
+Не удалось сохранить отчёт.	Không thể lưu báo cáo.
+График связи и откатов	Biểu đồ kết nối và số khung hình lùi
+Качество последнего матча	Chất lượng trận gần nhất
+Сообщить о проблеме	Báo lỗi
+Отчёт сохраняется на ПК без ников и IP. Отправка вручную.	Báo cáo được lưu trên máy tính, không kèm biệt danh hay địa chỉ IP. Bạn cần tự gửi báo cáo.
+Сверка прервалась	So sánh bị gián đoạn

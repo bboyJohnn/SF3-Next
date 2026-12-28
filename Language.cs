@@ -7,7 +7,7 @@ using System.Collections.Generic;
 namespace Next {
 internal static class Lang {
     // The catalog contains only UI strings. Player names, chat, user data and wire values never enter it.
-    internal static readonly string FilePath=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SF3Next","client","language.txt");
+    internal static string FilePath=>Path.Combine(Session.Local,"client","language.txt");
     internal static readonly Dictionary<string,string> Names=new Dictionary<string,string>{
         {"ru","Русский"},{"en","English"},{"es","Español"},{"pt","Português (Brasil)"},
         {"fr","Français"},{"de","Deutsch"},{"it","Italiano"},{"uk","Українська"},{"pl","Polski"},
@@ -48,6 +48,20 @@ internal static class Lang {
     }
     static volatile Catalog current;
     internal static string Code=>current.Code;
+    // Older builds never wrote language.txt when the player kept Russian.
+    // Empty directories are also created by the component check on a new PC.
+    static bool HasExistingProfile(){
+        string root=Session.Local,config=Path.Combine(root,"client");
+        if(File.Exists(Path.Combine(config,"rom-directory.txt")))return true;
+        for(int i=1;i<=9;i++){
+            if(File.Exists(Path.Combine(config,"profile-"+i+".txt"))||
+               File.Exists(Path.Combine(config,"account-"+i+".id"))||
+               File.Exists(Path.Combine(root,"profiles","p"+i+".key"))||
+               File.Exists(Path.Combine(root,"relay-test","p"+i+".key")))return true;
+        }
+        return false;
+    }
+    static bool hasPreference;
     static Lang(){
         var args=Environment.GetCommandLineArgs();
         string value=null;
@@ -55,12 +69,18 @@ internal static class Lang {
         else if(typeof(Lang).Assembly.GetManifestResourceInfo("language.en")!=null&&!Array.Exists(args,a=>a.StartsWith("--test-",StringComparison.Ordinal))){
             try{if(File.Exists(FilePath)&&new FileInfo(FilePath).Length<80)value=File.ReadAllText(FilePath).Trim();}
             catch(IOException){}catch(UnauthorizedAccessException){}
+            hasPreference=value!=null&&Names.ContainsKey(value);
+            if(!hasPreference)value=HasExistingProfile()?"ru":"en";
         }
         current=new Catalog(value!=null&&Names.ContainsKey(value)?value:"ru");
     }
+    // Persist the initial choice before a key or a nickname can count as a legacy profile.
+    internal static void EnsurePreference(){
+        if(!hasPreference)Change(Code,true);
+    }
     internal static void Change(string code,bool save){
-        if(!Names.ContainsKey(code)||code==Code)return;
-        var next=new Catalog(code);
+        if(!Names.ContainsKey(code)||(code==Code&&(!save||hasPreference)))return;
+        var next=code==Code?current:new Catalog(code);
         if(save){
             string temp=FilePath+"."+Guid.NewGuid().ToString("N")+".tmp";
             try{
@@ -70,6 +90,7 @@ internal static class Lang {
                 else File.Move(temp,FilePath);
             }finally{if(File.Exists(temp))File.Delete(temp);}
         }
+        hasPreference=save;
         current=next;
     }
     internal static string Get(string original){

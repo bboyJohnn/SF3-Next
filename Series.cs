@@ -150,6 +150,7 @@ internal sealed partial class Shell {
                     Info(Lang.Get("Победа   ·   ")+(side==1?firstName:secondName));
                     if(Testing)Note("RESULT "+round+" "+side+" "+frame);
                 }
+                if(f[0]=="TIMEOUT"&&current!=null)current.Health.RematchTimeout=true;
                 if(f[0]=="LEAVE"&&winningSide!=0&&exitRequested==0){
                     exitRequested=age.ElapsedMilliseconds;
                     if(Testing)Note("END_CHOSEN "+round);

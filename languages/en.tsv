@@ -34,7 +34,7 @@
 Ищут соперника	In queue
 Ваш Elo	Your Elo
 Elo соперника	Opponent Elo
-Пинг между вами	Peer ping
+Пинг (Relay)	Ping (Relay)
 Подключаемся…	Connecting…
 Найти матч	Find match
 Начать тренировку	Start training
@@ -100,7 +100,7 @@ Elo соперника	Opponent Elo
 Имя игрока	Player name
 Сохранить	Save
 FBNeo и ROM найдены. Профилей на ПК —	FBNeo and ROMs found. Local profiles —
-.\nP2P с резервным маршрутом через Relay.	.\nP2P with Relay fallback.
+Лобби, просмотр и передача повторов — через Relay. После принятия матча возможно прямое соединение (P2P).	The lobby, spectating and replay transfers use Relay. A direct connection (P2P) is possible after the match is accepted.
 Сначала ответьте на вызов.	Respond to the challenge first.
 Введите 8 латинских букв или цифр.	Enter 8 letters (A–Z) or digits.
 FBNEO    /    ЭМУЛЯТОР	FBNEO    /    EMULATOR
@@ -1185,3 +1185,24 @@ Wi-Fi и кабель	Wi-Fi and Ethernet
 Закройте другие окна SF3 Next и запустите клиент снова для переноса профилей.	Close other SF3 Next windows and restart the client to move your profiles.
 В папках relay-test и profiles разные ключи p{0}.key. Оба сохранены. Проверьте резервные копии.	The p{0}.key files in relay-test and profiles differ. Both have been kept. Check your backups.
 Перенос профилей не завершён. Проверьте ключи и доступ к папкам, затем повторите запуск.	Profile migration is incomplete. Check your keys and folder permissions, then restart.
+~ — оценка пинга через Relay. В бою пинг может отличаться.	~ marks a ping estimate via Relay. In-match ping may differ.
+Регион	Region
+Последняя оценка —	Last estimate —
+~ — оценка по региону. В бою пинг может отличаться.	~ is an estimate based on region. In-match ping may differ.
+~ — оценка по региону или через Relay. В бою пинг может отличаться.	~ is an estimate based on region or Relay. In-match ping may differ.
+Оценка пинга	Estimated ping
+Джиттер	Jitter
+Потери	Packet loss
+Получено ответов	Probe replies
+Средний пинг	Average ping
+Расхождения	Mismatches
+Совпадения	Matching samples
+Нет данных для сверки	No data to compare
+Сохранить отчёт без личных данных	Save report without personal data
+Отчёт сохранён. Отправьте его разработчику, если хотите сообщить о проблеме.	Report saved. Send it to the developer if you want to report a problem.
+Не удалось сохранить отчёт.	Could not save the report.
+График связи и откатов	Network and rollback graph
+Качество последнего матча	Last match quality
+Сообщить о проблеме	Report a problem
+Отчёт сохраняется на ПК без ников и IP. Отправка вручную.	The report is saved on your PC without nicknames or IP addresses. You can send it manually.
+Сверка прервалась	Comparison interrupted

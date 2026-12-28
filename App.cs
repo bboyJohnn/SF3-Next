@@ -20,8 +20,8 @@ using Microsoft.Win32;
 #if SF3_QA
 [assembly: AssemblyMetadata("SF3_QA","1")]
 #endif
-[assembly: AssemblyVersion("0.9.63.0")]
-[assembly: AssemblyFileVersion("0.9.63.0")]
+[assembly: AssemblyVersion("0.9.70.0")]
+[assembly: AssemblyFileVersion("0.9.70.0")]
 namespace Next {
 internal sealed partial class Shell : Window {
     readonly FrameworkElement ui;
@@ -92,7 +92,7 @@ internal sealed partial class Shell : Window {
         }
     }
     void RefreshEmulatorHealth(){
-        emulatorPane.emulatorHealth.Text=Session.Check(0)??profileFailure??Session.Check(account>0?account:1)??Lang.Get("FBNeo и ROM найдены. Профилей на ПК — ")+Enumerable.Range(1,8).Count(i=>File.Exists(ProfileKeys.Key(Session.Local,i)))+Lang.Get(".\nP2P с резервным маршрутом через Relay.");
+        emulatorPane.emulatorHealth.Text=Session.Check(0)??profileFailure??Session.Check(account>0?account:1)??Lang.Get("FBNeo и ROM найдены. Профилей на ПК — ")+Enumerable.Range(1,8).Count(i=>File.Exists(ProfileKeys.Key(Session.Local,i)))+".\n"+Lang.Get("Лобби, просмотр и передача повторов — через Relay. После принятия матча возможно прямое соединение (P2P).");
     }
     void GoBack(){
         if(current!=null&&!FromHall){ShowPage("Session");return;}
@@ -149,6 +149,7 @@ internal sealed partial class Shell : Window {
             if(training)session.TrainingConfig=controlConfig??TrainingConfig();
             session.Broadcast=FromHall&&side==1;
             session.InHall=FromHall;
+            session.AutomaticGameDelay=side>0&&FromHall&&inputDelay==AutomaticDelay;
             if(FromHall&&side>0)session.AwaitScore=AwaitFinalScore;
             session.Ranked=FromHall&&offer?.matched==true;
             if(side>0){StartSeries(side);SetupMatchHud(session,side);}
@@ -205,7 +206,9 @@ internal sealed partial class Shell : Window {
         }
         var controls=a.ControlChanges;
         if(controls!=null)emulatorPane.ImportControls(controls);
+        if(a.Hud!=null&&a.Online)a.Health.PeakRollback=a.Hud.Peak;
         a.Dispose();current=null;copied="";T("Invite").Text="";
+        CompleteHealth(a);
         if(FromHall)FinishMatch(a);
         else if(!closing){B("Hall").IsEnabled=true;nextPoll=0;}
         if(closing){
@@ -322,7 +325,7 @@ internal sealed partial class Shell : Window {
         });
         InitNavigation();
         ControlsChanged+=options=>current?.SwitchControls(options);
-        InitStartupPanel();InitMedia();InitLobby();InitTraining();InitSpaces();InitEmulatorPanel();InitMatchmaking();InitInvitation();InitLayout();InitSpectator();InitBoards();
+        InitStartupPanel();InitHealth();InitMedia();InitLobby();InitTraining();InitSpaces();InitEmulatorPanel();InitMatchmaking();InitInvitation();InitLayout();InitSpectator();InitBoards();
         Activated+=(s,e)=>{if(social!=null)RefreshSocial();};
         Closing+=async(s,e)=>{
             CloseSocial(false);ClosePlayerCard();
@@ -498,7 +501,8 @@ internal sealed partial class Shell : Window {
             }
             if(Directory.Exists(Path.Combine(Root,@"art-library\User\Portraits"))&&custom!=Fighters.Length)
                 throw new InvalidDataException("Custom portraits "+custom);
-            var summary="UI bundledPortraits="+Fighters.Length+" portraits="+custom+" transparent="+transparent+" wallpapers="+WallpaperList.Items.Count+" languages="+languageChoice.Items.Count+" primer-line top=#EAC54F section=#F78166 fonts=2 menu="+NavTabs.Length+" roster=right rosterSide=both rosterWidth=ok rosterCompact=18 rosterModes=icons,bars rosterPreferences=ok sessionStrip=ranked,challenge,room,watch roomCode=ok tournaments=ok bracket=ok calendar=ok podium=ok nestedTabs=16 noto=24 draft=ok roomChat=ok home settings gallery=removed musicRestore=ok training hall chat profile=isolated fighterReports=20 arcadeSeries=ok tierEdges=16 promotions=4 grades=5 layout=4x4 training=6 settings=5 appearance=ok fbneoTabs=5 hud=11 navigation=ok keyboard=ok gamepadMenu=ok legacyPanel=absent settingsCombo=ok challengeGuard=ok liveCard=ok matchup=ok invitations=ok cue=ok searchImage=ok selection=ok replayFilter=ok invalidCode=blocked tracks="+songs.Count+" artwork="+arts.Count+" mediaMs="+(int)player.Position.TotalMilliseconds;
+            CheckHealth();
+            var summary="UI checkpoints=ok peerWriter=ok bundledPortraits="+Fighters.Length+" portraits="+custom+" transparent="+transparent+" wallpapers="+WallpaperList.Items.Count+" languages="+languageChoice.Items.Count+" primer-line top=#EAC54F section=#F78166 fonts=2 menu="+NavTabs.Length+" roster=right rosterSide=both rosterWidth=ok rosterCompact=18 rosterModes=icons,bars rosterPreferences=ok sessionStrip=ranked,challenge,room,watch roomCode=ok tournaments=ok bracket=ok calendar=ok podium=ok nestedTabs=16 noto=24 draft=ok roomChat=ok home settings gallery=removed musicRestore=ok training hall chat profile=isolated fighterReports=20 arcadeSeries=ok tierEdges=16 promotions=4 grades=5 layout=4x4 training=6 settings=5 appearance=ok fbneoTabs=5 hud=12 navigation=ok keyboard=ok gamepadMenu=ok legacyPanel=absent settingsCombo=ok challengeGuard=ok liveCard=ok matchup=ok invitations=ok cue=ok searchImage=ok selection=ok replayFilter=ok invalidCode=blocked tracks="+songs.Count+" artwork="+arts.Count+" mediaMs="+(int)player.Position.TotalMilliseconds;
             int old=song;
             if(songs.Count>0){
                 PauseForGame();valid&=resume&&!playing;ResumeAfterGame();valid&=playing;PauseMusic();

@@ -25,6 +25,10 @@ internal sealed partial class StartupDialog : Window {
     readonly CancellationTokenSource stop=new CancellationTokenSource();
     readonly StackPanel form=new StackPanel(),body=new StackPanel(),box=new StackPanel();
     readonly TextBox name=new TextBox(),folder=new TextBox();
+    readonly ComboBox startupLanguage;
+    readonly Button restore;
+    Exception updateFailure;
+    static string RestoreCaption()=>Lang.Code=="ru"?"Восстановить аккаунт":"Restore account";
     readonly TextBlock heading=Text("",25,"#F0F6FC",true),info=Text("",14,"#ADB9C9");
     readonly TextBlock release=Text("",14,"#C9D1D9",true);
     readonly ProgressBar busy=new ProgressBar{Height=3,IsIndeterminate=true,Foreground=Color("#EAC54F"),Background=Color("#242E3C")};
@@ -89,7 +93,21 @@ internal sealed partial class StartupDialog : Window {
         var version=Text("v"+ReleaseClient.Current.ToString(3),13,"#95A3B5",true);
         DockPanel.SetDock(version,Dock.Right);header.Children.Add(version);
         header.Children.Add(Text("SF3 NEXT    /    3RD STRIKE",13,"#EAC54F",true));body.Children.Add(header);
-        heading.Margin=new Thickness(0,9,0,0);body.Children.Add(heading);
+        var welcome=new DockPanel{Margin=new Thickness(0,9,0,0)};
+        if(mode==Kind.Start&&config.First){
+            // The main shell's theme isn't loaded yet. Use the same control and startup palette.
+            Resources["PaletteText"]=Color("#E6EDF3");Resources["PaletteBlue"]=Color("#79C0FF");
+            Resources["PaletteRaised"]=Color("#212A36");Resources["PaletteBorder"]=Color("#394554");
+            Resources["PaletteCanvas"]=Color("#0D1117");Resources["PalettePanel"]=Color("#161B22");
+            Resources["PaletteSubtle"]=Color("#303842");Resources["PaletteMuted"]=Color("#ADB9C9");
+            startupLanguage=Shell.LanguageMenu("StartupLanguage");
+            startupLanguage.Width=176;startupLanguage.TabIndex=6;
+            startupLanguage.Margin=new Thickness(8,0,0,0);
+            startupLanguage.Visibility=Visibility.Collapsed;
+            startupLanguage.SelectionChanged+=ChooseLanguage;
+            DockPanel.SetDock(startupLanguage,Dock.Right);welcome.Children.Add(startupLanguage);
+        }
+        welcome.Children.Add(heading);body.Children.Add(welcome);
         info.Margin=new Thickness(0,8,0,4);body.Children.Add(info);
         // Offer updates before any nickname, ROM or registration is required.
         box.Margin=new Thickness(0,16,0,0);body.Children.Add(box);
@@ -115,12 +133,15 @@ internal sealed partial class StartupDialog : Window {
         confirm.IsDefault=true;confirm.Margin=new Thickness(0,21,0,0);
         form.Children.Add(confirm);
         if(mode==Kind.Start && config.First && RestoreAccount!=null){
-            string restoreKey="Восстановить аккаунт";
-            var restore=ActionButton(Lang.Code!="ru"&&Lang.Get(restoreKey)==restoreKey?"Restore account":restoreKey,false);
+            restore=ActionButton(RestoreCaption(),false);
             restore.Margin=new Thickness(0,8,0,0);
             AutomationProperties.SetAutomationId(restore,"RestoreAccount");
             restore.Click+=(s,e)=>{
                 if(checking || closed)return;
+                try{Lang.EnsurePreference();}
+                catch(Exception ex)when(ex is IOException||ex is UnauthorizedAccessException){
+                    SetStatus("Не удалось сохранить язык.",true);return;
+                }
                 var restored=RestoreAccount?.Invoke(this);
                 if(string.IsNullOrEmpty(restored))return;
                 name.Text=restored;
@@ -162,6 +183,29 @@ internal sealed partial class StartupDialog : Window {
         Closing+=(s,e)=>{if(writing)e.Cancel=true;};
         Closed+=(s,e)=>{closed=true;stop.Cancel();};
     }
+    void ChooseLanguage(object sender,SelectionChangedEventArgs args){
+        if(!(startupLanguage.SelectedItem is ComboBoxItem item)||(string)item.Tag==Lang.Code)return;
+        try{Lang.Change((string)item.Tag,true);}
+        catch(Exception ex)when(ex is IOException||ex is UnauthorizedAccessException){
+            foreach(ComboBoxItem option in startupLanguage.Items)
+                if((string)option.Tag==Lang.Code){startupLanguage.SelectedItem=option;break;}
+            SetStatus("Не удалось сохранить язык.",true);return;
+        }
+        // Translate labels in place. Never replace the draft or repeat startup checks.
+        Shell.RefreshLabels(form);
+        AutomationProperties.SetName(startupLanguage,Lang.Get("Язык клиента"));
+        heading.Text=Lang.Get("Добро пожаловать");
+        verified.Text="✓  "+Lang.Get("Все компоненты готовы");
+        if(restore!=null)restore.Content=RestoreCaption();
+        if(updateFailure!=null)ShowUpdateFailure();
+        if(Lang.IsLabel(info.Text))info.Text=Lang.Refresh(info.Text);
+        else SetStatus(GameSetup.Describe(romIssue),romIssue!=null);
+    }
+    void ShowUpdateFailure(){
+        unavailable.Text=UpdateProblem(updateFailure)+(Lang.Code=="ru"?" Можно продолжить и проверить обновления позже в настройках."
+            :" Continue now and check again later in Settings.");
+        unavailable.Visibility=Visibility.Visible;
+    }
     void Browse(){
         using(var d=new System.Windows.Forms.FolderBrowserDialog{Description=Lang.Get("Папка с игрой"),ShowNewFolderButton=false}){
             string current=GameSetup.Normalize(folder.Text);
@@ -174,6 +218,7 @@ internal sealed partial class StartupDialog : Window {
         info.Foreground=Color(error?"#FFAA91":"#ADB9C9");
     }
     void Lock(bool value){
+        if(startupLanguage!=null)startupLanguage.IsEnabled=!value;
         checking=value;form.IsEnabled=!value;busy.IsIndeterminate=value;busy.Value=value?0:100;
         update.IsEnabled=later.IsEnabled=!value;
     }
@@ -241,17 +286,13 @@ internal sealed partial class StartupDialog : Window {
             if(romIssue==null)GameSetup.Active=path;
         }
         string issue=null;
-        try{candidate=await remote;}catch(Exception ex){retryCheck=true;issue=UpdateProblem(ex);}
+        try{candidate=await remote;}catch(Exception ex){updateFailure=ex;retryCheck=true;issue=UpdateProblem(ex);}
         if(closed)return;
         Lock(false);
         // GitHub and the lobby are independent. If the optional check fails,
         // keep setup usable and let existing players reach their lobby directly.
         if(candidate==null&&mode==Kind.Start){
-            if(retryCheck){
-                unavailable.Text=issue+(Lang.Code=="ru"?" Можно продолжить и проверить обновления позже в настройках."
-                    :" Continue now and check again later in Settings.");
-                unavailable.Visibility=Visibility.Visible;
-            }
+            if(retryCheck)ShowUpdateFailure();
             ContinueStartup();return;
         }
         heading.Text=Lang.Get("Обновления");
@@ -279,6 +320,7 @@ internal sealed partial class StartupDialog : Window {
         if(mode!=Kind.Start||romIssue==null&&!config.First){DialogResult=true;return;}
         heading.Text=Lang.Get(config.First?"Добро пожаловать":"Проверьте файлы игры");
         form.Visibility=Visibility.Visible;
+        if(startupLanguage!=null)startupLanguage.Visibility=Visibility.Visible;
         SetStatus(romIssue!=null?GameSetup.Describe(romIssue):"Игра проверена",romIssue!=null);
         if(config.First){name.Focus();name.SelectAll();}else folder.Focus();
     }
@@ -307,8 +349,9 @@ internal sealed partial class StartupDialog : Window {
         try{
             string issue=await Task.Run(()=>GameSetup.Inspect(path));
             if(closed)return;
-            if(issue!=null){SetStatus(GameSetup.Describe(issue),true);Lock(false);folder.Focus();return;}
+            if(issue!=null){romIssue=issue;SetStatus(GameSetup.Describe(issue),true);Lock(false);folder.Focus();return;}
             if(!idle()){SetStatus("Закройте игру и другие окна клиента перед обновлением.",true);return;}
+            if(nick!=null)Lang.EnsurePreference();
             config.Remember(path,nick);
             DialogResult=true;
         }catch(Exception){SetStatus("Не удалось сохранить настройки. Проверьте права доступа.",true);}

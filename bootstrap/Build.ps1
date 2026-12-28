@@ -1,4 +1,4 @@
-param([Parameter(Mandatory=$true)][string]$Destination)
+param([Parameter(Mandatory=$true)][string]$Destination, [switch]$Tests)
 $ErrorActionPreference='Stop'
 $vswhere=Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Microsoft Visual Studio\Installer\vswhere.exe'
 $vs=& $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
@@ -19,18 +19,30 @@ $work=Join-Path $env:TEMP ('sf3-bootstrap-'+[Guid]::NewGuid().ToString('N'))
 [void][IO.Directory]::CreateDirectory($work)
 Push-Location -LiteralPath $PSScriptRoot
 try {
-    & "$sdk\bin\$version\x64\rc.exe" /nologo /fo "$work\Start.res" Start.rc
+    # The actual build adds resource 201 after the managed assembly is ready.
+    # The unit test contains only the SHA-256 of the three letters "abc".
+    if(Test-Path -LiteralPath 'ClientPin.rc'){throw 'Unexpected generated resource in the source directory'}
+    $pin=if($Tests){'201 RCDATA BEGIN "SF3NEXT-CLIENT-SHA256=ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad" END'}else{''}
+    [IO.File]::WriteAllText("$work\ClientPin.rc",($pin+[Environment]::NewLine),[Text.Encoding]::ASCII)
+    & "$sdk\bin\$version\x64\rc.exe" /nologo /i "$work" /fo "$work\Start.res" Start.rc
     if($LASTEXITCODE){throw 'SF3-Next resources failed.'}
     $opts=@('/nologo','/std:c++17','/W4','/WX','/utf-8','/EHsc','/MT','/O1','/guard:cf','/GS','/X',
         "/I$vc\include","/I$sdk\Include\$version\ucrt","/I$sdk\Include\$version\shared","/I$sdk\Include\$version\um")
     $link=@('/link','/nologo','/MACHINE:X86','/MANIFEST:NO','/OPT:REF','/OPT:ICF','/DYNAMICBASE','/NXCOMPAT','/Brepro',
         "/LIBPATH:$vc\lib\x86","/LIBPATH:$sdk\Lib\$version\ucrt\x86","/LIBPATH:$sdk\Lib\$version\um\x86",
-        'kernel32.lib','user32.lib','advapi32.lib','shell32.lib','comctl32.lib')
-    & "$bin\cl.exe" @opts "/Fo$work\Start.obj" "/Fe$dest\SF3-Next.exe" Start.cpp "$work\Start.res" @link /SUBSYSTEM:WINDOWS
-    if($LASTEXITCODE){throw 'SF3-Next compilation failed.'}
+        'kernel32.lib','user32.lib','advapi32.lib','shell32.lib','comctl32.lib','bcrypt.lib')
+    if(!$Tests){
+        & "$bin\cl.exe" @opts "/Fo$work\Start.obj" "/Fe$dest\SF3-Next.exe" Start.cpp "$work\Start.res" @link /SUBSYSTEM:WINDOWS
+        if($LASTEXITCODE){throw 'SF3-Next compilation failed.'}
+    } else {
+        & "$bin\cl.exe" @opts "/Fo$work\Tests.obj" "/Fe$dest\Check-Start.exe" Tests.cpp "$work\Start.res" @link /SUBSYSTEM:CONSOLE
+        if($LASTEXITCODE){throw 'Startup checks did not compile.'}
+        & "$dest\Check-Start.exe"
+        if($LASTEXITCODE){throw 'Startup checks failed.'}
+    }
 } finally {
     Pop-Location
-    foreach($name in 'Start.res','Start.obj'){
+    foreach($name in 'ClientPin.rc','Start.res','Start.obj','Tests.obj'){
         $file=Join-Path $work $name
         if(Test-Path -LiteralPath $file){Remove-Item -LiteralPath $file}
     }

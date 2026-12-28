@@ -112,6 +112,7 @@ internal sealed class PresenceRow {
     public string accountId {get;set;}
     public string link {get;set;}
     public int? lobbyMs {get;set;}
+    public int? geoMs {get;set;}
     public PeerReading quality {get;set;}
     public string country {get;set;}
     public int avatar {get;set;}=-1;
@@ -162,6 +163,7 @@ internal sealed class MatchOffer {
     public int setRight {get;set;}
     public bool matched {get;set;}
     public int ping {get;set;}
+    public int? geoMs {get;set;}
     public PeerReading quality {get;set;}
     public int ownScore {get;set;}
     public int peerScore {get;set;}
@@ -237,6 +239,7 @@ internal sealed class LobbyState {
     public int searchMaxPing {get;set;}
     public int searchExpandIn {get;set;}
     public int lastPing {get;set;}=-1;
+    public int? lastGeoMs {get;set;}
     public PingProbe probe {get;set;}
     public Space space {get;set;}
     public ChatLine[] spaceMessages {get;set;}

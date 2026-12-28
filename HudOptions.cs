@@ -15,7 +15,8 @@ internal static class HudOptions {
     internal const int Countdown=512, Confirmations=1024, Rematch=Countdown|Confirmations;
     const int Legacy=Bar|Names|Flags|Ping|Rollback|Route|Chat, V2=Legacy|Ranks|Score;
     internal const int All=V2|Rematch, BarFields=V2&~(Chat|Bar);
-    const string MaskPrefix="v3:";
+    internal const int Graph=2048, Allowed=All|Graph;
+    const string MaskPrefix="v4:";
     internal const string DisabledMask=MaskPrefix+"0";
     static string FileName(string labDir)=>Path.Combine(labDir??Path.Combine(Session.Local,"standalone"),"hud.options");
 
@@ -66,14 +67,15 @@ internal static class HudOptions {
     internal static int ParseMask(string text){
         bool current=text.StartsWith(MaskPrefix,StringComparison.Ordinal);
         bool v2=text.StartsWith("v2:",StringComparison.Ordinal);
-        int allowed=current?All:(v2?V2:Legacy);
-        if(current||v2)text=text.Substring(MaskPrefix.Length);
+        bool v3=text.StartsWith("v3:",StringComparison.Ordinal);
+        int allowed=current?Allowed:(v3?All:(v2?V2:Legacy));
+        if(current||v3||v2)text=text.Substring(MaskPrefix.Length);
         if(!int.TryParse(text,NumberStyles.None,CultureInfo.InvariantCulture,out int mask)||
             (mask&~allowed)!=0)return 0;
         // v1 lacked grades and scores. v2 already allowed hiding either one.
-        if(!current&&!v2&&(mask&Bar)!=0)mask|=Ranks|Score;
+        if(!current&&!v2&&!v3&&(mask&Bar)!=0)mask|=Ranks|Score;
         // Older versions showed both rematch indicators independently of the bar.
-        return current?mask:mask|Rematch;
+        return current||v3?mask:mask|Rematch;
     }
     internal static int LoadMask(string labDir) {
         // Avoid enabling chat on corrupt settings. The next explicit save repairs the file.
@@ -91,7 +93,7 @@ internal static class HudOptions {
             (File.Exists(path)&&(File.GetAttributes(path)&FileAttributes.ReparsePoint)!=0))
             throw new IOException(Lang.Get("Для настроек эмулятора нужна обычная папка."));
         // Another launcher window can set different options while this draft is open.
-        int changed=(original^value)&All;
+        int changed=(original^value)&Allowed;
         int merged=(LoadMask(labDir)&~changed)|(value&changed);
         WriteOption(path,MaskPrefix+merged.ToString(CultureInfo.InvariantCulture));
         return merged;
@@ -274,7 +276,7 @@ internal sealed partial class Shell {
                 }
                 bool secondary=(bit&HudOptions.BarFields)!=0;
                 var name=ProfileText(label,secondary?14:15,White,!secondary);
-                if((bit&HudOptions.Rematch)!=0)name.TextWrapping=TextWrapping.Wrap;
+                if((bit&(HudOptions.Rematch|HudOptions.Graph))!=0)name.TextWrapping=TextWrapping.Wrap;
                 name.Margin=new Thickness(secondary?20:0,0,10,0);
                 row.Children.Add(name);
                 panel.Children.Add(new Border{Child=row,BorderBrush=BrushOf(secondary?Primer.Raised:Primer.Border),
@@ -288,6 +290,7 @@ internal sealed partial class Shell {
             AddOption(HudOptions.Ping,"ping",Lang.Get("Пинг у ника соперника"));
             AddOption(HudOptions.Rollback,"rollback",Lang.Get("Кадры отката (RB)"));
             AddOption(HudOptions.Route,"route",Lang.Get("Тип соединения"));
+            AddOption(HudOptions.Graph,"graph",Lang.Get("График связи и откатов"));
             AddOption(HudOptions.Chat,"chat",Lang.Get("Чат с соперником"));
             AddOption(HudOptions.Countdown,"countdown",Lang.Get("Таймер реванша"));
             AddOption(HudOptions.Confirmations,"confirmations",Lang.Get("Кто подтвердил реванш"));
@@ -386,17 +389,23 @@ internal sealed partial class Shell {
                 HudOptions.ParseMask("v3:1024")!=HudOptions.Confirmations||
                 HudOptions.ParseMask("v2:512")!=0||HudOptions.ParseMask("v3:2048")!=0)
                 throw new InvalidDataException("HUD mask migration");
-            if(hudButtons.Count!=11||hudLeft.Children.Count!=3||hudRight.Children.Count!=3||hudStats.Children.Count!=7)
+            if(HudOptions.ParseMask("v4:2048")!=HudOptions.Graph||HudOptions.ParseMask("v4:4095")!=HudOptions.Allowed||
+               HudOptions.ParseMask("v4:4096")!=0)throw new InvalidDataException("HUD graph mask");
+            if(hudButtons.Count!=12||hudLeft.Children.Count!=3||hudRight.Children.Count!=3||hudStats.Children.Count!=7)
                 throw new InvalidDataException("HUD preview");
             foreach(int bit in hudButtons.Keys){
-                if(bit==HudOptions.Bar)continue;
+                if(bit==HudOptions.Bar||bit==HudOptions.Graph)continue;
                 Click(bit,0);
                 if(hudDraft!=(HudOptions.All^bit)||!saveHud.IsEnabled||save.IsEnabled||
                     (bit==HudOptions.Ranks&&(hudLeft.Children.Count!=2||hudRight.Children.Count!=2))||
                     (bit==HudOptions.Score&&hudStats.Children.Count!=5))throw new InvalidDataException("HUD option "+bit);
                 Click(bit,1);
             }
+            Click(HudOptions.Graph,1);
+            if(hudDraft!=HudOptions.Allowed||!saveHud.IsEnabled)throw new InvalidDataException("Graph toggle");
+            Click(HudOptions.Graph,0);
             Click(HudOptions.Bar,0);
+            if(!hudButtons[HudOptions.Graph][1].IsEnabled)throw new InvalidDataException("Graph without HUD");
             if(hudButtons[HudOptions.Names][1].IsEnabled||hudButtons[HudOptions.Ranks][1].IsEnabled||
                 hudButtons[HudOptions.Score][1].IsEnabled||!hudButtons[HudOptions.Chat][0].IsEnabled||hudLeft.Children.Count!=0)
                 throw new InvalidDataException("HUD master");

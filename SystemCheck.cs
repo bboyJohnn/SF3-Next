@@ -14,6 +14,7 @@ namespace Next {
 internal sealed class SystemCheck {
     internal const string Windows="https://www.microsoft.com/software-download/windows11";
     internal const string Framework="https://dotnet.microsoft.com/en-us/download/dotnet-framework/net48";
+    const string FrameworkHelp="https://learn.microsoft.com/dotnet/framework/install/how-to-determine-which-versions-are-installed";
     internal const string DirectX="https://www.microsoft.com/en-us/download/details.aspx?id=35";
     internal const string Drivers="https://support.microsoft.com/en-us/windows/update-drivers-through-device-manager-in-windows-ec62f46c-ff14-c91d-eead-d7126dc1f7b6";
     internal const string Update="https://support.microsoft.com/en-us/windows/deployment/updates-lifecycle/install-windows-updates";
@@ -34,20 +35,30 @@ internal sealed class SystemCheck {
     void Add(string title,string message,string link=null,bool required=false){
         Items.Add(new Item(title,message,link,required));
     }
-    static int ReadVersion(RegistryView view,string path,string key){
+    const int Unreadable=-1,Denied=-2;
+    static int DecodeRelease(RegistryValueKind kind,object raw){
+        return kind==RegistryValueKind.DWord && raw is int release && release>=0 ? release : Unreadable;
+    }
+    static int ReadVersion(string path,string key,bool dword){
         try{
-            using(var hklm=RegistryKey.OpenBaseKey(RegistryHive.LocalMachine,view))
+            using(var hklm=RegistryKey.OpenBaseKey(RegistryHive.LocalMachine,RegistryView.Registry64))
             using(var sub=hklm.OpenSubKey(path)){
                 if(sub==null)return 0;
-                return int.TryParse(Convert.ToString(sub.GetValue(key)),out int value)?value:0;
+                var raw=sub.GetValue(key,null,RegistryValueOptions.DoNotExpandEnvironmentNames);
+                if(!dword)return int.TryParse(Convert.ToString(raw),out int value)?value:0;
+                // GetValue also returns null for unsupported types. Only a genuinely
+                // absent Release should send the player to the installer.
+                if(raw==null && !Array.Exists(sub.GetValueNames(),n=>string.Equals(n,key,StringComparison.OrdinalIgnoreCase)))return 0;
+                return DecodeRelease(sub.GetValueKind(key),raw);
             }
-        }catch(Exception e)when(e is IOException||e is UnauthorizedAccessException||e is System.Security.SecurityException){return -1;}
+        }catch(Exception e)when(e is UnauthorizedAccessException||e is System.Security.SecurityException){return Denied;}
+        catch(IOException){return Unreadable;}
     }
     internal void Platform(bool x64,int build,int release){
         if(!x64||(build>0&&build<10240))
             Add("Windows x64","Нужна 64-разрядная Windows 10 или 11.",Windows,true);
         else if(build<=0)Add("Windows",Retry);
-        if(release<0)Add(".NET Framework",Retry,Framework);
+        if(release<0)Add(".NET Framework  /  HKLM · Release",release==Denied?"Нет доступа к настройкам.":Retry,FrameworkHelp,true);
         else if(release<528040)Add(".NET Framework 4.8","Установите .NET Framework 4.8 или новее и перезапустите клиент.",Framework,true);
     }
     internal void Graphics(bool dx9,string status){
@@ -121,8 +132,8 @@ internal sealed class SystemCheck {
         var result=new SystemCheck();
         try{
             result.Platform(Environment.Is64BitOperatingSystem,
-                ReadVersion(RegistryView.Registry64,@"SOFTWARE\Microsoft\Windows NT\CurrentVersion","CurrentBuildNumber"),
-                ReadVersion(RegistryView.Registry32,@"SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full","Release"));
+                ReadVersion(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion","CurrentBuildNumber",dword:false),
+                ReadVersion(@"SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full","Release",dword:true));
             result.Files(UpdateInstall.InstallRoot,Session.Local,Session.EmulatorPath,UpdateInstall.ComponentHashes());
         }catch(Exception){result.Add("SF3 Next",Retry,Client,true);}
         try{

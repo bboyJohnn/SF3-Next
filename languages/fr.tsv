@@ -34,7 +34,7 @@
 Ищут соперника	En recherche
 Ваш Elo	Votre Elo
 Elo соперника	Elo adverse
-Пинг между вами	Ping entre joueurs
+Пинг (Relay)	Ping (Relay)
 Подключаемся…	Connexion…
 Найти матч	Trouver un match
 Начать тренировку	Commencer l’entraînement
@@ -100,7 +100,7 @@ Elo соперника	Elo adverse
 Имя игрока	Pseudo du joueur
 Сохранить	Enregistrer
 FBNeo и ROM найдены. Профилей на ПК —	FBNeo et ROM détectés. Profils sur ce PC —
-.\nP2P с резервным маршрутом через Relay.	.\nP2P avec relais de secours.
+Лобби, просмотр и передача повторов — через Relay. После принятия матча возможно прямое соединение (P2P).	Le salon, le mode spectateur et le transfert de replays utilisent Relay. Une connexion directe (P2P) est possible une fois le match accepté.
 Сначала ответьте на вызов.	Répondez d’abord au défi.
 Введите 8 латинских букв или цифр.	Entrez 8 lettres (A–Z) ou chiffres.
 FBNEO    /    ЭМУЛЯТОР	FBNEO    /    ÉMULATEUR
@@ -1185,3 +1185,24 @@ Wi-Fi и кабель	Wi-Fi et câble
 Закройте другие окна SF3 Next и запустите клиент снова для переноса профилей.	Fermez les autres fenêtres de SF3 Next et relancez le client pour transférer les profils.
 В папках relay-test и profiles разные ключи p{0}.key. Оба сохранены. Проверьте резервные копии.	Les fichiers p{0}.key de relay-test et profiles diffèrent. Les deux ont été conservés. Vérifiez vos sauvegardes.
 Перенос профилей не завершён. Проверьте ключи и доступ к папкам, затем повторите запуск.	Le transfert des profils est incomplet. Vérifiez les clés et les droits des dossiers, puis relancez le client.
+~ — оценка пинга через Relay. В бою пинг может отличаться.	~ indique le ping estimé via Relay. Il peut varier en match.
+Регион	Région
+Последняя оценка —	Dernière estimation —
+~ — оценка по региону. В бою пинг может отличаться.	~ indique une estimation selon la région. Le ping peut varier en match.
+~ — оценка по региону или через Relay. В бою пинг может отличаться.	~ indique une estimation selon la région ou via Relay. Le ping peut varier en match.
+Оценка пинга	Ping estimé
+Джиттер	Gigue
+Потери	Perte de paquets
+Получено ответов	Réponses reçues
+Средний пинг	Ping moyen
+Расхождения	Écarts
+Совпадения	Concordances
+Нет данных для сверки	Aucune donnée à comparer
+Сохранить отчёт без личных данных	Enregistrer le rapport sans données personnelles
+Отчёт сохранён. Отправьте его разработчику, если хотите сообщить о проблеме.	Rapport enregistré. Envoyez-le au développeur si vous souhaitez signaler un problème.
+Не удалось сохранить отчёт.	Impossible d’enregistrer le rapport.
+График связи и откатов	Graphique de connexion et de rollback
+Качество последнего матча	Qualité du dernier match
+Сообщить о проблеме	Signaler un problème
+Отчёт сохраняется на ПК без ников и IP. Отправка вручную.	Le rapport est enregistré sur votre PC sans pseudos ni adresses IP. L’envoi se fait manuellement.
+Сверка прервалась	Comparaison interrompue

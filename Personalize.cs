@@ -163,6 +163,26 @@ internal sealed partial class Shell {
     }
 
     static void CheckDelaySelection(){
+        if(Session.DelayAtStart(3,true,"direct",0)!=0||Session.DelayAtStart(3,true,"direct",101)!=2||
+           Session.DelayAtStart(3,false,"direct",4)!=3||Session.DelayAtStart(3,true,"relay",130)!=3||
+           Session.DelayAtStart(3,true,"direct",-1)!=3||Session.DelayAtStart(3,true,null,0)!=3)
+            throw new InvalidDataException("Post-consent GGPO delay");
+        int[] pings={30,60,100,150,200},expected={1,1,2,3,4};
+        for(int i=0;i<pings.Length;i++){
+            int rtt=pings[i];
+            if(Session.DelayAtStart(5,true,"direct",rtt)!=expected[i]||
+               Session.DelayAtStart(1,true,"relay",rtt)!=expected[i]||
+               Session.DelayAtStart(5,true,"relay",rtt)!=5||
+               Session.DelayAtStart(0,false,"relay",rtt)!=0)
+                throw new InvalidDataException("Delay matrix "+rtt);
+        }
+        var stats=new ConnectionSamples();
+        stats.Observe("relay",100000);stats.Observe("relay",110000);
+        stats.Observe("direct",120);stats.Observe("direct",140);
+        stats.Observe("offline",-1);stats.Observe("direct",30000);
+        if(stats.Switches!=1||stats.Direct!=3||stats.Relay!=2||stats.Count!=5||
+           stats.JitterUs!=-1||stats.PeakUs!=110000||stats.Deltas!=2||stats.SumDelta!=10020)
+            throw new InvalidDataException("RTT path isolation");
         var ranked=new MatchOffer{matched=true,ping=100};
         var other=new PresenceRow{lobbyMs=19};
         if(StoredDelay(null,AutomaticDelay)!=AutomaticDelay||StoredDelay(new[]{"","","auto",""},3)!=AutomaticDelay||
