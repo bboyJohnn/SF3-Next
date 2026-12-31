@@ -7,6 +7,8 @@ using System.Windows.Media;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Linq;
+using System.Collections.Generic;
+using System.Windows.Automation;
 using System.Text.RegularExpressions;
 
 namespace Next {
@@ -23,6 +25,7 @@ internal sealed partial class Shell {
     long tourEndUntil,tourEndRetry;
     LobbyState hall;
     LobbyWire wire;
+    readonly LobbyRecovery recovery=new LobbyRecovery();
     Mutex seatLock;
     readonly SemaphoreSlim job=new SemaphoreSlim(1);
     TextBox Talk=>Q<TextBox>("Say");
@@ -238,6 +241,10 @@ internal sealed partial class Shell {
         await job.WaitAsync();
         try{
             if(quitting&&action!="forfeit"&&action!="end"||wire==null)return;
+            // A failed command can leave other UI actions queued behind it.
+            // Reauthenticate first. Never send queued chat or consent on a stale snapshot.
+            if(recovery.Attempts!=0 && action!="hello" && action!="leave" && action!="end" &&
+               action!="forfeit" && action!="lost" && action!="score")return;
             if(action=="watchpush"&&(current?.Running!=true||matchId!=reference||offer?.id!=reference))return;
             if(replayRequest&&(transfer==null||transfer!=download||revision!=cardRevision||!CanWatch()))return;
             // A poll ahead of us may have seated either player while the click waited.
@@ -266,24 +273,25 @@ internal sealed partial class Shell {
                 reply=await Task.Run(()=>wire.Send(action,value,protocol));
                 if(quitting||current!=null&&!FromHall)return;
             }
+            bool reconnect=LobbyRecovery.NeedsHello(reply.error);
             if(action=="tournament"){
                 tourAnswer=reply;
-                if(!string.IsNullOrEmpty(reply.error)&&reply.error!="banned"&&reply.error!="network"&&reply.error!="session_expired")return;
+                if(!string.IsNullOrEmpty(reply.error)&&!reconnect)return;
             }
             if(IsSpaceOp(action))extraError=reply.error;
             if(direct||replayRequest){
                 extraError=reply.error;
-                if(!string.IsNullOrEmpty(extraError)){nextPoll=0;return;}
+                if(!string.IsNullOrEmpty(extraError)&&!reconnect){nextPoll=0;return;}
                 conversation=reply.conversation;remoteReplay=reply.peerChunk;
                 reply.conversation=null;reply.peerChunk=null;
             }
             if(action=="profile"){
-                if(!string.IsNullOrEmpty(reply.error)){profileError=reply.error=="invalid_request"?"unsupported":reply.error;return;}
-                receivedPage=reply.profile;profileError=receivedPage==null?"unsupported":null;
+                if(!string.IsNullOrEmpty(reply.error)&&!reconnect){profileError=reply.error=="invalid_request"?"unsupported":reply.error;return;}
+                receivedPage=reply.profile;profileError=reconnect?reply.error:receivedPage==null?"unsupported":null;
             }
             nextPoll=age.ElapsedMilliseconds+(action=="fight"||action=="lost"?80:action=="read"||action=="watchpush"?280:800);
             if(!string.IsNullOrEmpty(reply.error)){
-                if(action=="read"||action=="watchpush"||action=="rematch"||action=="watch"||action=="score"){
+                if(!reconnect&&(action=="read"||action=="watchpush"||action=="rematch"||action=="watch"||action=="score")){
                     if(Testing)Note("REPLY "+action+" "+reply.error);
                     nextPoll=age.ElapsedMilliseconds+250;forceRefresh=true;
                     if(reply.error!="network"&&reply.error!="duel_not_found"&&action!="watchpush")Info(Reason(reply.error));
@@ -303,19 +311,25 @@ internal sealed partial class Shell {
                 if(action=="hello")ProfileReply(value,Reason(error));
                 if(action=="end"&&error=="duel_not_found"){nextPoll=0;return;}
                 if(action=="hello"&&Q<Grid>("EditBox").IsVisible)T("EditError").Text=Reason(error);
-                if(error=="banned"||error=="network"||error=="session_expired"||error=="unauthorized"||error=="missing_profile"||error=="session_busy"||error=="stale_request"||!connected) {
-                    connected=false;UpdateOwnTier();RefreshProfileAvatars();ClosePlayerCard();CloseSocial();UpdateFriendBadge();RefreshRanking();T("Presence").Text=error=="banned"?TT("Доступ заблокирован","Access blocked"):Lang.Get("Переподключение…");T("OnlineCount").Text="—";
-                    rosterStamp=lastTables="";Q<StackPanel>("Roster").Children.Clear();Q<StackPanel>("Tables").Children.Clear();LayoutUpdate();T("TableCount").Text=Lang.Get("Восстанавливаем связь…");SendFlag();
-                    // During a live ranked game a long reconnect backoff can consume
-                    // the last seconds of the server's 15-second grace period.
-                    bool restoring=error=="network"&&current?.Ranked==true&&liveFight&&winningSide==0&&!current.Stopping;
-                    nextPoll=age.ElapsedMilliseconds+(error=="session_expired"?150:restoring?350:2800);
+                if(LobbyRecovery.NeedsHello(error)||!connected) {
+                    bool refresh=connected||recovery.Attempts==0;
+                    connected=false;
+                    if(refresh){
+                        UpdateOwnTier();RefreshProfileAvatars();ClosePlayerCard();
+                        if(LobbyRecovery.Transient(error))RefreshSocial();else CloseSocial();
+                        UpdateFriendBadge();RefreshRanking();
+                        rosterStamp=lastTables="";
+                        Q<StackPanel>("Roster").Children.Clear();Q<StackPanel>("Tables").Children.Clear();
+                        LayoutUpdate();SendFlag();
+                    }
+                    T("Presence").Text=error=="banned"?TT("Доступ заблокирован","Access blocked"):Lang.Get("Переподключение…");
+                    T("OnlineCount").Text="—";T("TableCount").Text=Lang.Get("Восстанавливаем связь…");
+                    bool playing=FromHall&&current!=null&&!current.Stopping;
+                    nextPoll=age.ElapsedMilliseconds+recovery.Delay(error,playing,age.ElapsedMilliseconds);
                     if(hall?.watch!=null)DrawOffer();
                     B("Accept").IsEnabled=false;B("InvitationYes").IsEnabled=false;
                 }
-                if(action=="ready"&&matchId==reference&&error!="network")current?.Stop(Reason(error),true);
-                if(!connected&&(error=="banned"||error=="registration_rate_limited"||error=="registration_full"))
-                    nextPoll=age.ElapsedMilliseconds+60000;
+                if(action=="ready"&&matchId==reference&&!LobbyRecovery.Transient(error))current?.Stop(Reason(error),true);
                 Info(Reason(error),!connected);return;
             }
             if(action=="chat"&&Talk.Text.Trim()==value)Talk.Clear();
@@ -329,12 +343,17 @@ internal sealed partial class Shell {
                 }catch(IOException){Info(Lang.Get("Имя сохранено до выхода."));}catch(UnauthorizedAccessException){Info(Lang.Get("Имя сохранено до выхода."));}
                 nickname=value;T("MyName").Text=nickname;Title="SF3 Next   /   "+nickname;See("EditBox",false);ProfileReply(value,null);
             }
-            if(!connected){Info("");connected=true;}
+            if(!connected){
+                if(recovery.Attempts!=0 && action!="hello"){nextPoll=0;return;}
+                recovery.Restored(age.ElapsedMilliseconds);
+                Info("");connected=true;
+            }
             T("Presence").Text=reply.viewerOnly?Lang.Get("В сети   ·   Зритель"):Lang.Get("В сети   ·   Профиль ")+account;
             ApplyLobby(reply);
             if(legacy)Info(Lang.Get("Этот мастер пока не передаёт выбранный аватар."));
         }catch(Exception ex){
             if(action=="hello")ProfileReply(value,Lang.Get("Не удалось изменить имя. Повторите попытку."));
+            ClientDiagnostics.Record(Incident.LobbyUpdate,ex);
             if(Testing)Note("ERROR lobby "+ex.GetType().Name);
             Info(Lang.Get("Не удалось обновить лобби. Повторяем подключение…"));nextPoll=age.ElapsedMilliseconds+2500;
         }finally{
@@ -394,8 +413,15 @@ internal sealed partial class Shell {
             lastTables=rosterStamp=spaceListStamp="";myTable=null;ClearRoomChat();
             Q<TextBox>("PlayerSearch").Clear();Q<ScrollViewer>("TableScroll").ScrollToTop();
         }
-        var appearance=string.Join("|",reply.players.Select(p=>p.id+"/"+p.avatar+"/"+p.name+"/"+p.elo+"/"+p.country+"/"+p.link+"/"+p.lobbyMs+"/"+p.geoMs+"/"+p.quality?.Stamp));
-        if(appearance!=portraitStamp){portraitStamp=appearance;lastTables=rosterStamp="";rankKey=null;}
+        // A ping update changes neither portraits nor ranking. Invalidate seat
+        // tooltips only for players currently shown at the active tables.
+        var appearance=string.Join("|",reply.players.Select(p=>p.id+"/"+p.avatar+"/"+p.name+"/"+p.elo+"/"+p.country));
+        if(appearance!=portraitStamp){portraitStamp=appearance;lastTables="";rankKey=null;}
+        var seats=reply.tables??Array.Empty<ArcadeTable>();
+        string seatNetwork=seats.Length==0?"":string.Join("|",reply.players
+            .Where(p=>seats.Any(t=>t.seats.Any(m=>m.id==p.id)))
+            .Select(p=>p.id+"/"+p.accountId+"/"+p.link+"/"+p.lobbyMs+"/"+p.geoMs+"/"+p.quality?.Stamp));
+        if(seatNetwork!=seatNetworkStamp){seatNetworkStamp=seatNetwork;lastTables="";}
         ObserveTechnical(reply);
         if(offer!=null&&(offer.id==lastFinished||offer.technical!=0&&current==null))offer=null;
         if(!string.IsNullOrEmpty(reply.notice)){lastNotice=reply.notice;Info(Reason(lastNotice));}
@@ -452,51 +478,110 @@ internal sealed partial class Shell {
             default:return Lang.Get("Занят");
         }
     }
-    void DrawPlayers(){
-        var inRoom=(hall.spaces??Array.Empty<Space>()).SelectMany(r=>r.members??Array.Empty<string>()).Distinct().ToArray();
-        bool inside=AtSpace&&matchesSelected;
-        string stamp=inside+"#"+string.Join(",",inRoom)+"#"+hall.space?.owner+"#"+string.Join(",",hall.space?.members??Array.Empty<string>())+string.Join("|",hall.players.Select(p=>p.id+" "+p.name+" "+p.status+" "+p.elo+" "+p.link+" "+p.lobbyMs+" "+p.geoMs+" "+p.quality?.Stamp+" "+p.accountId));
-        if(stamp==rosterStamp)return;
-        rosterStamp=stamp;
-        var box=Q<StackPanel>("Roster");box.Children.Clear();
-        T("OnlineCount").Text=hall.players.Length.ToString();
-        foreach(var row in hall.players.Where(x=>(!inside||hall.space.members.Contains(x.id))&&(!freeOnly||x.status=="online"&&x.id!=hall.self&&(inside||!inRoom.Contains(x.id)))&&x.name.IndexOf(PlayerFilter,StringComparison.OrdinalIgnoreCase)>=0).OrderBy(p=>p.status=="online"?0:1).ThenBy(p=>p.id==hall.self?1:0).ThenBy(p=>p.name)){
-            var me=row.id==hall.self;
-            var item=new Grid{Height=46};
-            var avatar=RoundHead(row.name,33);avatar.HorizontalAlignment=HorizontalAlignment.Left;item.Children.Add(avatar);
-            var text=new StackPanel{VerticalAlignment=VerticalAlignment.Center,ClipToBounds=true,Margin=new Thickness(40,0,inside&&RoomOwner&&!me?50:0,0)};
-            var handle=new DockPanel{LastChildFill=false};
-            int? rating=PlayerElo(row);
-            if(rating.HasValue){
-                var badge=NameTier(rating.Value);
-                var rank=Lang.Get("Ранг ")+Tier(rating.Value);
-                badge.ToolTip=rank;
-                System.Windows.Automation.AutomationProperties.SetName(badge,rank);
-                handle.Children.Add(badge);
-            }
-            AddFlag(handle,row.country);
-            var nick=new TextBlock{Text=row.name+(me?Lang.Get("  (вы)"):""),ToolTip=row.name,FontWeight=FontWeights.SemiBold,FontSize=14,
-                VerticalAlignment=VerticalAlignment.Center,TextTrimming=TextTrimming.CharacterEllipsis};
-            handle.Children.Add(nick);
-            text.Children.Add(handle);
-            var label=RosterStatus(row,inside,inRoom.Contains(row.id));
-            text.Children.Add(PresenceLine(row,me,label));item.Children.Add(text);
-            // The entire row opens a profile. Only room moderation has a separate target.
-            string alias=row.id;
-            var inspect=new Button{Tag=alias,Background=Brushes.Transparent,BorderThickness=new Thickness(0),
-                ToolTip=row.name+(rating.HasValue?Lang.Get("   ·   Ранг ")+Tier(rating.Value):Lang.Get("   ·   Зритель"))+"\n"+label+"   ·   "+ConnectionSummary(row,me)+"\n"+Lang.Get("Профиль игрока"),Cursor=Cursors.Hand};
-            System.Windows.Automation.AutomationProperties.SetName(inspect,Lang.Get("Профиль ")+row.name+(rating.HasValue?Lang.Get(", ранг ")+Tier(rating.Value):"")+", "+label+", "+ConnectionSummary(row,me));
-            inspect.Click+=(s,e)=>{if(connected&&profileShade==null)OpenPlayerCard(alias);};
-            item.Children.Add(inspect);
-            if(inside&&RoomOwner&&!me){
-                inspect.Margin=new Thickness(0,0,50,0);
-                var menu=new Button{Content="•••",Width=43,Height=32,FontSize=15,HorizontalAlignment=HorizontalAlignment.Right,
-                    Foreground=BrushOf(ProfileAccent),ToolTip=Lang.Get("Передать права или исключить игрока")};
-                menu.Click+=(s,e)=>Moderate(alias);
-                item.Children.Add(menu);
-            }
-            box.Children.Add(new Border{BorderBrush=BrushOf(Primer.Raised),BorderThickness=new Thickness(0,0,0,1),Child=item});
+    // A row owns only its controls and immutable display values. Detaching it
+    // also discards its cache. Never retain a server snapshot in click handlers.
+    sealed class RosterSlot:Border {
+        internal string Alias;
+        internal object Identity,Network;
+        internal Button Inspect;
+        internal DockPanel Line;
+        internal int Strength;
+    }
+    string seatNetworkStamp="";
+    void InspectRosterPlayer(object sender,RoutedEventArgs e){
+        if(connected&&profileShade==null)OpenPlayerCard((string)((Button)sender).Tag);
+    }
+    void ModerateRosterPlayer(object sender,RoutedEventArgs e){
+        if(!connected||!matchesSelected||!AtSpace||!RoomOwner)return;
+        var id=(string)((Button)sender).CommandParameter;
+        if(hall.space.members.Contains(id))Moderate(id);
+    }
+    RosterSlot MakeRosterSlot(PresenceRow row,bool me,bool moderation,int? rating,string label,object identity){
+        var item=new Grid{Height=46};
+        var avatar=RoundHead(row.name,33);avatar.HorizontalAlignment=HorizontalAlignment.Left;item.Children.Add(avatar);
+        var text=new StackPanel{VerticalAlignment=VerticalAlignment.Center,ClipToBounds=true,Margin=new Thickness(40,0,moderation?50:0,0)};
+        var handle=new DockPanel{LastChildFill=false};
+        if(rating.HasValue){
+            var badge=NameTier(rating.Value);
+            var rank=Lang.Get("Ранг ")+Tier(rating.Value);
+            badge.ToolTip=rank;
+            System.Windows.Automation.AutomationProperties.SetName(badge,rank);
+            handle.Children.Add(badge);
         }
+        AddFlag(handle,row.country);
+        var nick=new TextBlock{Text=row.name+(me?Lang.Get("  (вы)"):""),ToolTip=row.name,FontWeight=FontWeights.SemiBold,FontSize=14,
+            VerticalAlignment=VerticalAlignment.Center,TextTrimming=TextTrimming.CharacterEllipsis};
+        handle.Children.Add(nick);
+        text.Children.Add(handle);
+        var line=PresenceLine(row,me,label);
+        text.Children.Add(line);item.Children.Add(text);
+        var inspect=new Button{Tag=row.id,Background=Brushes.Transparent,BorderThickness=new Thickness(0),Cursor=Cursors.Hand};
+        inspect.Click+=InspectRosterPlayer;
+        item.Children.Add(inspect);
+        if(moderation){
+            inspect.Margin=new Thickness(0,0,50,0);
+            var menu=new Button{Content="•••",CommandParameter=row.id,Width=43,Height=32,FontSize=15,HorizontalAlignment=HorizontalAlignment.Right,
+                Foreground=BrushOf(ProfileAccent),ToolTip=Lang.Get("Передать права или исключить игрока")};
+            menu.Click+=ModerateRosterPlayer;
+            item.Children.Add(menu);
+        }
+        return new RosterSlot{Alias=row.id,Identity=identity,Inspect=inspect,Line=line,
+            Strength=RosterStrength(row,me),BorderBrush=BrushOf(Primer.Raised),BorderThickness=new Thickness(0,0,0,1),Child=item};
+    }
+    void RefreshRosterSlot(RosterSlot slot,PresenceRow row,bool me,int? rating,string label){
+        var q=row.quality;
+        var network=new {row.lobbyMs,row.geoMs,ms=q?.ms,jitter=q?.jitter_us,sent=q?.sent,received=q?.received,route=q?.route};
+        if(Equals(slot.Network,network))return;
+        if(slot.Network!=null)RefreshSignal(slot,row,me);
+        slot.Network=network;
+        string summary=ConnectionSummary(row,me);
+        var inspect=slot.Inspect;
+        inspect.ToolTip=row.name+(rating.HasValue?Lang.Get("   ·   Ранг ")+Tier(rating.Value):Lang.Get("   ·   Зритель"))+"\n"+
+            label+"   ·   "+summary+"\n"+Lang.Get("Профиль игрока");
+        AutomationProperties.SetName(inspect,Lang.Get("Профиль ")+row.name+(rating.HasValue?Lang.Get(", ранг ")+Tier(rating.Value):"")+", "+label+", "+summary);
+        AutomationProperties.SetName(slot.Line,label+", "+summary);
+    }
+    void DrawPlayers(){
+        bool inside=AtSpace&&matchesSelected;
+        var inRoom=new HashSet<string>((hall.spaces??Array.Empty<Space>()).SelectMany(r=>r.members??Array.Empty<string>()));
+        var members=inside?new HashSet<string>(hall.space.members):null;
+        var filter=PlayerFilter;
+        var box=Q<StackPanel>("Roster").Children;
+        var count=hall.players.Length.ToString();
+        if(count!=rosterStamp){rosterStamp=count;T("OnlineCount").Text=count;}
+        var visible=hall.players.Where(x=>(!inside||members.Contains(x.id))&&
+            (!freeOnly||x.status=="online"&&x.id!=hall.self&&(inside||!inRoom.Contains(x.id)))&&
+            x.name.IndexOf(filter,StringComparison.OrdinalIgnoreCase)>=0)
+            .OrderBy(p=>p.status=="online"?0:1).ThenBy(p=>p.id==hall.self?1:0).ThenBy(p=>p.name);
+        int index=0;
+        Dictionary<string,RosterSlot> tail=null;
+        foreach(var row in visible){
+            bool me=row.id==hall.self,moderation=inside&&RoomOwner&&!me;
+            int? rating=PlayerElo(row);
+            string label=RosterStatus(row,inside,inRoom.Contains(row.id));
+            var identity=new {row.name,row.accountId,row.country,row.status,row.avatar,row.link,me,moderation,rating,label,
+                local=row.name==nickname?LocalPortrait(row.name):ServerPortrait(row.avatar),rosterBars,Lang.Code,Palette.Current};
+            var slot=index<box.Count?box[index] as RosterSlot:null;
+            if(slot!=null&&slot.Alias!=row.id){
+                // Only allocate a lookup when membership or order changed.
+                if(tail==null){
+                    tail=new Dictionary<string,RosterSlot>(StringComparer.Ordinal);
+                    for(int i=index;i<box.Count;i++)if(box[i] is RosterSlot s)tail[s.Alias]=s;
+                }
+                slot=null;
+                if(row.id!=null&&tail.TryGetValue(row.id,out var moved)&&moved.Parent!=null){
+                    box.Remove(moved);slot=moved;
+                }
+                if(slot==null||!Equals(slot.Identity,identity))slot=MakeRosterSlot(row,me,moderation,rating,label,identity);
+                box.Insert(index,slot);
+            }else if(slot==null||!Equals(slot.Identity,identity)){
+                slot=MakeRosterSlot(row,me,moderation,rating,label,identity);
+                if(index<box.Count)box.RemoveAt(index);box.Insert(index,slot);
+            }
+            RefreshRosterSlot(slot,row,me,rating,label);
+            index++;
+        }
+        if(index<box.Count)box.RemoveRange(index,box.Count-index);
     }
     // A public challenge and a ranked set also reserve internal routing tables.
     // Only a named room has a table number meaningful to the player.

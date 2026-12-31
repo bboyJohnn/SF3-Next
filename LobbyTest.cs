@@ -166,7 +166,10 @@ internal sealed partial class Shell {
             check.quality=new PeerReading{ms=48,sent=10,received=8,route="relay"};
             if(RosterStrength(check,false)!=1)throw new InvalidDataException("Loss ignored");
             var summary=ConnectionSummary(check,false);
-            var profilePing=PresenceLine(check,false,"",true).Children.OfType<TextBlock>().Last().Text;
+            if(!PresenceLine(check,false,"",true).Children.OfType<TextBlock>().Any(x=>x.Text=="⚠ Relay" && (string)x.ToolTip==check.quality.Warning)
+               ||PresenceLine(check,true,"",true).Children.OfType<TextBlock>().Any(x=>x.Text=="⚠ Relay"))
+                throw new InvalidDataException("Relay loss warning absent or shown on self");
+            var profilePing=PresenceLine(check,false,"",true).Children.OfType<TextBlock>().Single(x=>x.Text.StartsWith("~",StringComparison.Ordinal)).Text;
             if(PingText(check)!="~48"+Lang.Get(" мс")||!summary.Contains(RelayPingHint)||!summary.Contains("Relay")||
                !profilePing.Contains("~48")||!profilePing.Contains("Relay")||ConnectionSummary(check,true).Contains("~48"))
                 throw new InvalidDataException("Relay estimate or local profile");
@@ -176,7 +179,7 @@ internal sealed partial class Shell {
             }
             check.geoMs=32;check.country="JP";
             summary=ConnectionSummary(check,false);
-            profilePing=PresenceLine(check,false,"",true).Children.OfType<TextBlock>().Last().Text;
+            profilePing=PresenceLine(check,false,"",true).Children.OfType<TextBlock>().Single(x=>x.Text.StartsWith("~",StringComparison.Ordinal)).Text;
             if(PingText(check)!="~32"+Lang.Get(" мс")||!summary.EndsWith(RegionPingHint,StringComparison.Ordinal)||
                !summary.Contains("Relay  ·  48"+Lang.Get(" мс"))||!profilePing.Contains(Lang.Get("Регион"))||
                profilePing.Contains("Relay")||ConnectionSummary(check,true).Contains(GeoCredit))

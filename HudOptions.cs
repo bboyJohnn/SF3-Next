@@ -287,7 +287,7 @@ internal sealed partial class Shell {
             AddOption(HudOptions.Flags,"flags",Lang.Get("Флаги стран"));
             AddOption(HudOptions.Ranks,"ranks",Lang.Get("Ранги игроков"));
             AddOption(HudOptions.Score,"score",Lang.Get("Счёт серии"));
-            AddOption(HudOptions.Ping,"ping",Lang.Get("Пинг у ника соперника"));
+            AddOption(HudOptions.Ping,"ping",Lang.Get("Пинг и потери пакетов"));
             AddOption(HudOptions.Rollback,"rollback",Lang.Get("Кадры отката (RB)"));
             AddOption(HudOptions.Route,"route",Lang.Get("Тип соединения"));
             AddOption(HudOptions.Graph,"graph",Lang.Get("График связи и откатов"));

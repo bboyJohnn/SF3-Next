@@ -100,6 +100,9 @@ internal sealed partial class Shell {
         T("TableCount").Text=Lang.Get("Активные бои   ")+games+" / "+all.Length;
         string stamp=hall.space?.id+"|"+string.Join(";",all.Select(t=>t.number+t.state+t.watchers+t.live+"|"+string.Join(",",t.seats.Select(m=>m.id+m.name+m.ready+m.side))+
             "/"+string.Join(",",t.queue.Select(m=>m.id+m.name))))+"|"+hall.watch?.table+hall.viewerOnly+IsViewing;
+        var other=myTable?.seats.FirstOrDefault(m=>m.id!=hall.self);
+        var reading=other==null?null:hall.players.FirstOrDefault(p=>p.id==other.id)?.quality;
+        if(reading?.Unstable==true)stamp+="|warning:"+reading.Stamp;
         if(lastTables==stamp)return;
         standControl=null;lastTables=stamp;var tables=Q<StackPanel>("Tables");tables.Children.Clear();Array.Clear(tableButtons,0,8);Array.Clear(watchButtons,0,8);Array.Clear(seatActions,0,16);
         foreach(var t in all.OrderBy(a=>a.number)){
@@ -119,7 +122,14 @@ internal sealed partial class Shell {
             string state=viewed?Lang.Get("Просмотр"):mine&&t.state=="playing"&&t.seats.Any(m=>m.id==hall.self)?Lang.Get("Ваш стол"):t.state=="playing"?Lang.Get("В матче"):t.state=="pending"?Lang.Get("Вызов"):t.seats.Length==0?Lang.Get("Свободен"):t.seats.Length==2?Lang.Get("Подготовка"):Lang.Get("Ждёт игрока");
             var status=Print(state+(t.watchers>0?"   ·   "+t.watchers+Lang.Get(" зр."):"")+(t.queue.Length>0?"   ·   +"+t.queue.Length:""),13,t.state=="playing"?Primer.Heading:Primer.Muted);
             status.ToolTip=Lang.Get("Зрителей  ")+t.watchers+Lang.Get("    Очередь  ")+t.queue.Length;
-            add(1,status);
+            if(mine&&!ongoing&&reading?.Unstable==true&&t.seats.Any(p=>p.id==hall.self)){
+                var warning=Print("⚠ Relay",12,"#F3CB62",true);
+                warning.ToolTip=reading.Warning;
+                System.Windows.Automation.AutomationProperties.SetName(warning,reading.Warning);
+                var stateGroup=new StackPanel{VerticalAlignment=VerticalAlignment.Center};
+                stateGroup.Children.Add(status);stateGroup.Children.Add(warning);
+                add(1,stateGroup);
+            }else add(1,status);
             FrameworkElement Seat(int side){
                 var person=AtSpace?t.seats.FirstOrDefault(x=>x.side==side):t.seats.ElementAtOrDefault(side-1);
                 if(AtSpace&&person==null&&!hall.viewerOnly&&myTable==null&&offer==null&&!IsViewing&&current==null){

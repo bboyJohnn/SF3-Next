@@ -115,6 +115,7 @@ internal sealed class MatchHud:IDisposable {
         map=MemoryMappedFile.CreateNew(MapName,4096);
         view=map.CreateViewAccessor();
         view.Write(4,mask&~Chat);view.Write(8,-1);
+        view.Write(3592,-1);view.Write(3616,-1);
         view.Write(2688,hall?0:1);
         SetPlayer(local,Name,Country);
         SetPlayer(3-local,opponent??"P"+(3-local),peerCountry);
@@ -152,9 +153,10 @@ internal sealed class MatchHud:IDisposable {
         Put(side==1?16:112,name,48);
     }
     internal int Peak=>Math.Max(0,view.ReadInt32(2160));
-    // The sample counter publishes both RTT and jitter to the renderer.
+    // Publish RTT, jitter and QUIC loss together. An unknown value is never zero.
     internal void RecordSample(ConnectionSamples samples){
         view.Write(3592,samples.JitterUs);
+        view.Write(3616,samples.LossPermille);
         Thread.MemoryBarrier();
         view.Write(3596,samples.Count);
     }

@@ -9,14 +9,14 @@ $ErrorActionPreference='Stop'
 $zip=(Get-Item -LiteralPath $Package).FullName
 $dest=$ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Destination)
 if(Test-Path -LiteralPath $dest){throw 'Choose a new output directory. Never build over an installation.'}
-$expected='995d88ecf86becb1ab15bb21022d5c61f5eb22d5671f0683eef63969a91af483'
+$expected='dee428bb5ac1ac0ef36261c34d81ec3ac4a92688b2d001bff3fc8b833d15872d'
 
 # Never run or load code from the input package. Reuse its resources and
 # original third-party components, including all their license notices.
 $inputFile=[IO.File]::OpenRead($zip)
 try {
     if((Get-FileHash -InputStream $inputFile -Algorithm SHA256).Hash -ne $expected){
-        throw 'Expected the unmodified SF3-Next-0.9.70-windows-x64.zip. Check its SHA-256.'
+        throw 'Expected the unmodified SF3-Next-0.9.87-windows-x64.zip. Check its SHA-256.'
     }
     $inputFile.Position=0
     $archive=[IO.Compression.ZipArchive]::new($inputFile,[IO.Compression.ZipArchiveMode]::Read)
@@ -32,7 +32,7 @@ $csc=Join-Path $vs 'MSBuild\Current\Bin\Roslyn\csc.exe'
 $base=@('/noconfig','/nostdlib+','/nologo','/langversion:latest','/platform:x64','/optimize+','/codepage:65001','/deterministic+','/warnaserror+')
 $base+=@('mscorlib','System','System.Core')|ForEach-Object{"/r:$fx\$_.dll"}
 $refs=@('System.IO.Compression','System.Web.Extensions','System.Drawing','System.Windows.Forms','System.Xml','System.Xaml','WPF\WindowsBase','WPF\PresentationCore','WPF\PresentationFramework','WPF\UIAutomationTypes','WPF\UIAutomationProvider')|ForEach-Object{"/r:$fx\$_.dll"}
-$src=@('App','TournamentModels','TournamentIcons','TournamentBracket','Tournaments','TournamentForm','TournamentDetails','TournamentProfile','TournamentTests','Palettes','Notices','ProfileKeys','GameSetup','ConnectionSamples','MatchHealth','AccountArchive','AccountWindow','Navigation','GamepadNav','Theme','TextPolicy','SystemCheck','GraphicsProbe','StartupDialog','ReleaseClient','UpdateInstall','RomCheck','HudOptions','MatchHud','NetworkLink','LobbyNetwork','Countries','Language','LanguagePanel','Controllers','PortraitArt','Personalize','Arcade','Emoji','Media','Session','Lobby','LobbyWire','LobbyTest','Tables','Spectator','Layout','Replays','Series','Boards','Responsive','Ranks','Profile','PlayerCard','ProfileTest','CloudReplay','Spaces','GeneralChat','SpacesTest','Training','Social','SocialTest','Matchmaking','Invitation','MatchTest','EmulatorPanel','EmulatorOptions')|ForEach-Object{"$PSScriptRoot\$_.cs"}
+$src=@('App','ClientDiagnostics','TournamentModels','TournamentIcons','TournamentBracket','Tournaments','TournamentForm','TournamentDetails','TournamentProfile','TournamentTests','Palettes','Notices','ProfileKeys','GameSetup','ConnectionSamples','MatchHealth','AccountArchive','AccountWindow','Navigation','GamepadNav','Theme','TextPolicy','SystemCheck','GraphicsProbe','StartupDialog','ReleaseClient','UpdateInstall','RomCheck','HudOptions','MatchHud','NetworkLink','LobbyNetwork','Countries','Language','LanguagePanel','Controllers','PortraitArt','Personalize','Arcade','Emoji','Media','Session','Lobby','LobbyWire','LobbyTest','Tables','Spectator','Layout','Replays','Series','Boards','Responsive','Ranks','Profile','PlayerCard','ProfileTest','CloudReplay','Spaces','GeneralChat','SpacesTest','Training','Social','SocialTest','Matchmaking','Invitation','MatchTest','EmulatorPanel','EmulatorOptions')|ForEach-Object{"$PSScriptRoot\$_.cs"}
 
 function Export-Sf3Resources([string]$File, [string]$Work) {
     $stream=[IO.File]::OpenRead($File)

@@ -215,7 +215,7 @@ internal sealed partial class Shell {
             && (offer.peerScore==0 || offer.peerScore==winningSide || !string.IsNullOrEmpty(offer.tournament));
     }
     bool PublishScore(long now,bool finalizing){
-        if(!CanPublishScore()||pending!=0||now<nextScore)return false;
+        if(!CanPublishScore()||pending!=0||now<nextScore||(!finalizing&&!connected))return false;
         // A temporary database error can leave two matching reports without
         // a committed result. Reposting the same report is idempotent.
         if(!finalizing&&offer.ownScore!=0&&offer.peerScore==0)return false;

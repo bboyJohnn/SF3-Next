@@ -19,6 +19,12 @@ internal sealed class PeerReading {
     internal bool Valid=>ms>=1&&ms<=2000&&jitter_us>=0&&sent>=7&&sent<=512&&received>=7&&received<=sent&&route=="relay";
     internal double Loss=>100.0*(sent-received)/sent;
     internal int Grade=>!Valid?0:ms>140||jitter_us>30000||Loss>=10?1:ms>80||jitter_us>12000||Loss>0?2:3;
+    // A long but consistent relay detour is not evidence of instability.
+    // These are pre-match relay probe replies, not the actual game path.
+    internal bool Unstable=>Valid&&(jitter_us>=30000||Loss>=10);
+    internal string Warning=>!Unstable?"":"⚠ "+Lang.Get("Нестабильная связь через Relay")+"\n"+
+        Lang.Get("Джиттер")+" "+(jitter_us/1000.0).ToString("0.0")+Lang.Get(" мс")+
+        "   ·   "+Lang.Get("Потери")+" "+Loss.ToString("0.#")+" %";
     internal string ProbeStats()=>Lang.Get("Джиттер")+" "+(jitter_us/1000.0).ToString("0.0")+Lang.Get(" мс")+
         "   ·   "+Lang.Get("Потери")+" "+Loss.ToString("0.#")+" %\n"+
         Lang.Get("Получено ответов")+" "+received+" / "+sent;
@@ -221,7 +227,7 @@ internal sealed partial class Shell {
             TextTrimming=TextTrimming.CharacterEllipsis};
         line.Children.Add(state);
         int strength=RosterStrength(row,self);
-        var ink=BrushOf(strength==0?Primer.Muted:strength>=3?"#7EE787":strength==2?"#EAC54F":"#FF8981");
+        var ink=SignalInk(strength);
         var icon=RosterSignal(row.link,strength,ink);
         if(icon!=null)line.Children.Add(icon);
         if(strength>0)line.Children.Add(new TextBlock{Text=PingText(row)+(profile?"  ·  "+LobbyPing(row).Source:""),FontSize=profile?14:12,
@@ -229,11 +235,51 @@ internal sealed partial class Shell {
 
         // Profile headers size to content. A SizeChanged width cap there
         // would shrink on every measurement until the entire label vanished.
-        if(profile)return line;
+        if(profile){
+            if(!self&&row.quality?.Unstable==true){
+                var alert=new TextBlock{Text="⚠ Relay",FontSize=12,Foreground=BrushOf("#F3CB62"),
+                    VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(7,0,0,0),ToolTip=row.quality.Warning};
+                AutomationProperties.SetName(alert,row.quality.Warning);
+                line.Children.Add(alert);
+            }
+            return line;
+        }
         // Long localized status text gives way to the indicator and the entire RTT.
-        double reserved=NaturalWidth(line)-NaturalWidth(state)+2;
-        line.SizeChanged+=(sender,e)=>state.MaxWidth=Math.Max(0,e.NewSize.Width-reserved);
+        line.SizeChanged+=ResizePresence;
         return line;
+    }
+    static void ResizePresence(object sender,SizeChangedEventArgs e){
+        FitPresence((DockPanel)sender,e.NewSize.Width);
+    }
+    static void FitPresence(DockPanel line,double width){
+        double reserved=2;
+        for(int i=0;i<line.Children.Count;i++)
+            if(i!=1)reserved+=NaturalWidth((FrameworkElement)line.Children[i]);
+        ((TextBlock)line.Children[1]).MaxWidth=Math.Max(0,width-reserved);
+    }
+    static Brush SignalInk(int strength)=>BrushOf(strength==0?Primer.Muted:strength>=3?"#7EE787":strength==2?"#EAC54F":"#FF8981");
+    void RefreshSignal(RosterSlot slot,PresenceRow row,bool me){
+        var line=slot.Line;
+        int strength=RosterStrength(row,me);
+        if(strength==0&&slot.Strength==0)return;
+        bool changed=slot.Strength!=strength;
+        if(changed){
+            var ink=SignalInk(strength);
+            if(line.Children.Count>2&&line.Children[2] is Grid)line.Children.RemoveAt(2);
+            var icon=RosterSignal(row.link,strength,ink);
+            if(icon!=null)line.Children.Insert(2,icon);
+            if(strength==0)line.Children.RemoveAt(line.Children.Count-1);
+            else if(slot.Strength==0)line.Children.Add(new TextBlock{FontSize=12,Foreground=ink,
+                VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(5,0,0,0)});
+            else ((TextBlock)line.Children[line.Children.Count-1]).Foreground=ink;
+            slot.Strength=strength;
+        }
+        if(strength>0){
+            var text=(TextBlock)line.Children[line.Children.Count-1];
+            string value=PingText(row);
+            if(text.Text!=value){text.Text=value;changed=true;}
+        }
+        if(changed&&line.ActualWidth>0)FitPresence(line,line.ActualWidth);
     }
 }
 }

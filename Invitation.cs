@@ -135,6 +135,8 @@ internal sealed partial class Shell {
         // Refresh both values even when a previous probe expires.
         T("InvitationPing").Text=ping.Text;
         SetPingInfo(T("InvitationPing"),ping,reading);
+        T("InvitationQuality").Text=reading?.Warning??"";
+        See("InvitationQuality",reading?.Unstable==true);
         T("InvitationLink").Text=peer?.link=="wifi"||peer?.link=="cable"?LinkName(peer):Lang.Get("Неизвестно");
         // The master owns the absolute startup deadline. A later poll must not renew it.
         invitationEnd=Math.Min(invitationEnd,age.ElapsedMilliseconds+1000L*Math.Max(0,d.seconds));

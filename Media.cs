@@ -215,7 +215,7 @@ internal sealed partial class Shell {
         poor=ms>140||(measured&&reading.Grade==1);
         if(choice>=0&&choice<=5)return choice;
         // Room codes have no pre-match probe. Keep the known working fallback.
-        return ms==0?3:Math.Min(5,(ms+cushion+25)/50);
+        return ms==0?3:Session.DelayForRtt(ms,cushion);
     }
     int DelayForOffer(int choice,MatchOffer duel,out bool poor){
         var peer=duel!=null&&!duel.matched?hall?.players?.FirstOrDefault(p=>p.id==duel.peer):null;

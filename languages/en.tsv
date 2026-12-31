@@ -1206,3 +1206,6 @@ Wi-Fi и кабель	Wi-Fi and Ethernet
 Сообщить о проблеме	Report a problem
 Отчёт сохраняется на ПК без ников и IP. Отправка вручную.	The report is saved on your PC without nicknames or IP addresses. You can send it manually.
 Сверка прервалась	Comparison interrupted
+Нестабильная связь через Relay	Unstable relay connection
+Пинг и потери пакетов	Ping and packet loss
+Локальные отчёты об ошибках	Local error reports

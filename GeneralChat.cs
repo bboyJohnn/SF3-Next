@@ -111,44 +111,132 @@ internal sealed partial class Shell {
         DrawFeed("",hall.messages??Array.Empty<ChatLine>(),ref feedStamp);
         if(AtSpace)DrawFeed("Room",hall.spaceMessages??Array.Empty<ChatLine>(),ref roomFeedStamp);
     }
-    void DrawFeed(string prefix,ChatLine[] messages,ref string oldStamp){
-        var stamp=nickname+"#"+hall?.testBoard+"#"+messages.Length+"#"+messages.LastOrDefault()?.id+"#"+messages.LastOrDefault()?.ts;
-        if(stamp==oldStamp)return;
-        oldStamp=stamp;
-        bool compact=prefix.Length!=0;
-        var stack=Q<StackPanel>(prefix+"Feed");var scroll=Q<ScrollViewer>(prefix+"FeedScroll");
-        bool atBottom=scroll.VerticalOffset>=scroll.ScrollableHeight-10||messages.LastOrDefault()?.name==nickname;
-        stack.Children.Clear();See(prefix+"Quiet",messages.Length==0);
-        foreach(var m in messages){
-            var row=new DockPanel{Margin=new Thickness(0,compact?3:6,0,compact?3:6)};
-            var avatar=(Border)RoundHead(m.name,compact?25:34);
-            ((Image)avatar.Child).Source=ServerPortrait(m.avatar);
-            avatar.VerticalAlignment=VerticalAlignment.Top;
-            avatar.Margin=new Thickness(0,2,11,0);row.Children.Add(avatar);
-            if(compact){
-                var line=new TextBlock{VerticalAlignment=VerticalAlignment.Center,FontSize=14};
-                var stampText=DateTimeOffset.FromUnixTimeSeconds(m.ts).ToLocalTime().ToString("HH:mm");
-                line.Inlines.Add(new System.Windows.Documents.Run(stampText+"   "){Foreground=BrushOf(Primer.Muted),FontSize=12});
-                if(m.elo.HasValue)line.Inlines.Add(new System.Windows.Documents.InlineUIContainer(NameTier(m.elo.Value)){
-                    BaselineAlignment=BaselineAlignment.Center});
-                var icon=CountryFlag(m.country);
-                if(icon!=null)line.Inlines.Add(new System.Windows.Documents.InlineUIContainer(icon){BaselineAlignment=BaselineAlignment.Center});
-                line.Inlines.Add(new System.Windows.Documents.Run(m.name+"   "){Foreground=BrushOf(m.name==nickname?Primer.Blue:Primer.Heading),FontWeight=FontWeights.SemiBold});
-                AppendMessage(line,m.text,stampText+" "+m.name+" ");
-                row.Children.Add(line);stack.Children.Add(row);continue;
-            }
-            var contents=new StackPanel();
-            var header=new StackPanel{Orientation=Orientation.Horizontal};
-            var who=Print(m.name,14,m.name==nickname?Primer.Blue:Primer.Heading,true);
-            if(m.elo.HasValue)header.Children.Add(NameTier(m.elo.Value,19));
-            AddFlag(header,m.country);header.Children.Add(who);
-            var time=Print(DateTimeOffset.FromUnixTimeSeconds(m.ts).ToLocalTime().ToString("HH:mm"),12,Primer.Muted);
-            time.Margin=new Thickness(11,1,0,0);header.Children.Add(time);contents.Children.Add(header);
-            var message=new TextBlock{Foreground=BrushOf(Primer.Text),FontSize=14,Margin=new Thickness(0,2,0,0)};
-            AppendMessage(message,m.text);contents.Children.Add(message);
-            row.Children.Add(contents);stack.Children.Add(row);
+    // The panel itself owns the current snapshot. Never retain expired rows, the
+    // mutable wire objects or a second cache of messages from a previous room.
+    sealed class FeedRow : DockPanel {
+        internal readonly long Id;
+        readonly long minute;
+        readonly int avatar;
+        readonly int? elo;
+        readonly string author,country,message;
+        internal FeedRow(ChatLine m){
+            Id=m.id;minute=m.ts/60;avatar=m.avatar;elo=m.elo;
+            author=m.name;country=m.country;message=m.text;
         }
-        if(atBottom)scroll.ScrollToEnd();
+        // Only HH:mm is visible. A clock correction within that minute has no
+        // visual effect and need not recreate inline flags, ranks and emoji.
+        internal bool Matches(ChatLine m)=>Id==m.id&&minute==m.ts/60&&avatar==m.avatar&&
+            elo==m.elo&&author==m.name&&country==m.country&&message==m.text;
+    }
+    void DrawFeed(string prefix,ChatLine[] messages,ref string oldStamp){
+        bool compact=prefix.Length!=0;
+        var stack=Q<StackPanel>(prefix+"Feed");
+        var rows=stack.Children;
+        bool hasPortraits=connected&&hall?.avatarWins?.Length==Fighters.Length;
+        string stamp=Lang.Code+"|"+Palette.Current+"|"+nickname+"|"+hall?.testBoard+"|"+hasPortraits+"|"+(compact?hall?.space?.id:"");
+        bool refresh=oldStamp!=stamp;
+        if(!refresh&&rows.Count==messages.Length){
+            int same=0;
+            while(same<messages.Length&&((FeedRow)rows[same]).Matches(messages[same]))same++;
+            if(same==messages.Length)return;
+        }
+        var scroll=Q<ScrollViewer>(prefix+"FeedScroll");
+        var last=messages.LastOrDefault();
+        double offset=scroll.VerticalOffset;
+        bool follow=rows.Count==0||offset>=scroll.ScrollableHeight-10||
+            (last!=null&&last.name==nickname&&last.id!=((FeedRow)rows[rows.Count-1]).Id);
+        long? anchor=null;
+        double inset=0;
+        if(!follow&&scroll.IsVisible){
+            foreach(FeedRow row in rows){
+                double top=VisualTreeHelper.GetOffset(row).Y;
+                if(top+row.ActualHeight<=offset)continue;
+                anchor=row.Id;inset=offset-top;break;
+            }
+        }
+        if(refresh||messages.Length==0)rows.Clear();
+        else {
+            // Normal wire snapshots are chronological sliding windows. Trim
+            // the expired prefix in one operation without detaching survivors.
+            int expired=0;
+            while(expired<rows.Count&&((FeedRow)rows[expired]).Id<messages[0].id)expired++;
+            if(expired>0)rows.RemoveRange(0,expired);
+        }
+        for(int i=0;i<messages.Length;i++){
+            var m=messages[i];
+            if(i<rows.Count&&((FeedRow)rows[i]).Matches(m))continue;
+            // A correction, gap, or insertion can occur anywhere in the feed.
+            if(i<rows.Count&&((FeedRow)rows[i]).Id==m.id)rows.RemoveAt(i);
+            else if(i<rows.Count){
+                int next=i+1;
+                while(next<rows.Count&&((FeedRow)rows[next]).Id!=m.id)next++;
+                if(next<rows.Count){
+                    var found=(FeedRow)rows[next];
+                    rows.RemoveAt(next);
+                    if(found.Matches(m)){rows.Insert(i,found);continue;}
+                }
+            }
+            rows.Insert(i,MakeFeedRow(m,compact));
+        }
+        if(rows.Count>messages.Length)rows.RemoveRange(messages.Length,rows.Count-messages.Length);
+        oldStamp=stamp;
+        See(prefix+"Quiet",rows.Count==0);
+        if(follow)scroll.ScrollToEnd();
+        else if(anchor.HasValue){
+            // Preserve the reader's place when the server evicts older rows.
+            stack.UpdateLayout();
+            foreach(FeedRow row in rows)if(row.Id==anchor.Value){
+                scroll.ScrollToVerticalOffset(VisualTreeHelper.GetOffset(row).Y+inset);
+                return;
+            }
+            scroll.ScrollToTop();
+        }
+    }
+    FeedRow MakeFeedRow(ChatLine m,bool compact){
+        var row=new FeedRow(m){Margin=new Thickness(0,compact?3:6,0,compact?3:6)};
+        var avatar=(Border)RoundHead(m.name,compact?25:34);
+        ((Image)avatar.Child).Source=ServerPortrait(m.avatar);
+        avatar.VerticalAlignment=VerticalAlignment.Top;
+        avatar.Margin=new Thickness(0,2,11,0);row.Children.Add(avatar);
+        if(compact){
+            var line=new TextBlock{VerticalAlignment=VerticalAlignment.Center,FontSize=14};
+            var stampText=DateTimeOffset.FromUnixTimeSeconds(m.ts).ToLocalTime().ToString("HH:mm");
+            line.Inlines.Add(new System.Windows.Documents.Run(stampText+"   "){Foreground=BrushOf(Primer.Muted),FontSize=12});
+            if(m.elo.HasValue)line.Inlines.Add(new System.Windows.Documents.InlineUIContainer(NameTier(m.elo.Value)){
+                BaselineAlignment=BaselineAlignment.Center});
+            var icon=CountryFlag(m.country);
+            if(icon!=null)line.Inlines.Add(new System.Windows.Documents.InlineUIContainer(icon){BaselineAlignment=BaselineAlignment.Center});
+            line.Inlines.Add(new System.Windows.Documents.Run(m.name+"   "){Foreground=BrushOf(m.name==nickname?Primer.Blue:Primer.Heading),FontWeight=FontWeights.SemiBold});
+            AppendMessage(line,m.text,stampText+" "+m.name+" ");
+            row.Children.Add(line);return row;
+        }
+        var contents=new StackPanel();
+        var header=new StackPanel{Orientation=Orientation.Horizontal};
+        var who=Print(m.name,14,m.name==nickname?Primer.Blue:Primer.Heading,true);
+        if(m.elo.HasValue)header.Children.Add(NameTier(m.elo.Value,19));
+        AddFlag(header,m.country);header.Children.Add(who);
+        var time=Print(DateTimeOffset.FromUnixTimeSeconds(m.ts).ToLocalTime().ToString("HH:mm"),12,Primer.Muted);
+        time.Margin=new Thickness(11,1,0,0);header.Children.Add(time);contents.Children.Add(header);
+        var message=new TextBlock{Foreground=BrushOf(Primer.Text),FontSize=14,Margin=new Thickness(0,2,0,0)};
+        AppendMessage(message,m.text);contents.Children.Add(message);
+        row.Children.Add(contents);return row;
+    }
+    void CheckFeedReuse(){
+        var rows=Q<StackPanel>("Feed").Children;
+        var source=hall.messages;
+        var first=rows[0];var retained=rows[1];
+        DrawChat();
+        if(rows[0]!=first||rows[1]!=retained)throw new IOException("Unchanged chat rows replaced");
+        var text=source[0].text;
+        source[0].text+="!";
+        DrawChat();
+        if(rows[0]==first||rows[1]!=retained)throw new IOException("Chat correction missed");
+        source[0].text=text;
+        hall.messages=new[]{source[1],new ChatLine{id=3,ts=source[1].ts,name=source[0].name,text=text}};
+        DrawChat();
+        if(rows.Count!=2||rows[0]!=retained)throw new IOException("Sliding chat window");
+        hall.messages=source;DrawChat();
+        if(rows.Count!=2||rows[1]!=retained)throw new IOException("Chat history restored");
     }
     void CheckGeneralChat(){
         NetworkLink.SelfTest();
@@ -164,7 +252,7 @@ internal sealed partial class Shell {
             id="p"+(i+1),name=m.name,avatar=m.avatar,country=m.country,link=i==0?"wifi":"cable",lobbyMs=i==0?(int?)48:null,status="online",elo=m.elo.Value}).ToArray();
         connected=true;DrawPlayers();
         CheckChallengeAvailability();
-        DrawChat();CheckCompactRoster();CheckSessionStrip();CheckNoto();Press("Smile");Capture("emotes-0919");
+        DrawChat();CheckFeedReuse();CheckCompactRoster();CheckSessionStrip();CheckNoto();Press("Smile");Capture("emotes-0919");
         ClickControl((Button)Q<UniformGrid>("Emotes").Children[0]);
         if(Talk.Text!="😀"||Q<StackPanel>("Feed").Children.Count!=2)throw new IOException("Chat preview");
         var host=Talk.Template?.FindName("DraftLayer",Talk) as Grid;
@@ -205,14 +293,20 @@ internal sealed partial class Shell {
             new ChatLine{id=1,elo=10500,avatar=3,country="JP",name=Lang.Get("Игрок_1"),text=Lang.Get("Второй стол, я слева. 👊"),ts=ts-60},
             new ChatLine{id=2,elo=1500,avatar=11,country="BR",name=Lang.Get("Игрок_2"),text=Lang.Get("Договорились! 🔥"),ts=ts}};
         SelectMatches(true);DrawTables();DrawChat();LayoutUpdate();
-        Capture("space-0919");CheckPrivateInvitePreview();
         var roomRows=Q<StackPanel>("RoomFeed");
+        var oldRow=roomRows.Children[0];var secondRow=roomRows.Children[1];
+        hall.spaceMessages[0].country="BR";DrawChat();
+        if(oldRow==roomRows.Children[0]||secondRow!=roomRows.Children[1])throw new IOException("Room flag correction");
+        hall.spaceMessages[0].country="JP";DrawChat();LayoutUpdate();
+        // Materialize the replacement inline visuals before walking the WPF tree.
+        Capture("space-0919");
         var inlineImages=roomRows.Children.OfType<DockPanel>().SelectMany(r=>r.Children.OfType<TextBlock>())
             .SelectMany(l=>l.Inlines.OfType<System.Windows.Documents.InlineUIContainer>())
             .Select(c=>c.Child).OfType<Image>().ToArray();
         if(roomRows.Children.Count!=2||TierCount(roomRows)!=2||inlineImages.Length!=4||
            !inlineImages.Any(i=>i.Source==Countries.Load("JP"))||!inlineImages.Any(i=>i.Source==Countries.Load("BR")))
            throw new IOException("Room chat badges, flags or Noto: rows="+roomRows.Children.Count+" ranks="+TierCount(roomRows));
+        CheckPrivateInvitePreview();
         Press("RoomSmile");Capture("room-emotes-0919");CloseEmotes();
         myTable=null;lastTables="";hall.space=null;ClearRoomChat();connected=false;
         SelectMatches(false);rosterStamp="";Q<StackPanel>("Roster").Children.Clear();

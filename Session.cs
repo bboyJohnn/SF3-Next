@@ -134,12 +134,18 @@ internal sealed class Session : IDisposable {
     int delay;
     internal bool AutomaticGameDelay;
     internal readonly MatchHealth Health=new MatchHealth();
+    // Use up to one frame of margin on slow paths. This shares the
+    // jitter allowance, so noisy high-RTT links never pay for it twice.
+    internal static int DelayForRtt(int ms,int cushion=0){
+        int reserve=ms>=140?50:cushion;
+        return Math.Min(5,(ms+reserve+25)/50);
+    }
     // Replace a lobby detour by the direct RTT. On Relay keep the jitter
     // cushion, but allow a slower actual route to raise the starting delay.
     // GGPO input queues must never be retuned during a running match.
     internal static int DelayAtStart(int estimate,bool automatic,string path,int ms){
         if(!automatic||ms<0||ms>2000)return estimate;
-        int measured=Math.Min(5,(ms+25)/50);
+        int measured=DelayForRtt(ms);
         return path=="direct"?measured:path=="relay"?Math.Max(estimate,measured):estimate;
     }
     readonly bool test,relayTest,liveTest;
@@ -168,6 +174,12 @@ internal sealed class Session : IDisposable {
     internal bool Ended,Stopping,Failed,Ranked,WindowClosed;
     long lastInputAt=-1;
     internal bool GameSilent=>Ranked&&lastInputAt>=0&&clock.ElapsedMilliseconds-lastInputAt>=1200;
+    // Local A/B controls. The default must keep the previous scheduling policy
+    // until the transport and clock trials pass the latency and rollback gates.
+    internal static void ConfigureRecovery(ProcessStartInfo cfg){
+        foreach(var key in new[]{"SF3_INPUT_REPAIR","SF3_CONTINUOUS_TIMESYNC"})
+            cfg.EnvironmentVariables[key]=cfg.EnvironmentVariables[key]=="1"?"1":"0";
+    }
     void ConfigureRanked(ProcessStartInfo cfg){
         cfg.EnvironmentVariables.Remove("SF3_RANKED_FT2");
         if(Ranked)cfg.EnvironmentVariables["SF3_RANKED_FT2"]="1";
@@ -285,6 +297,7 @@ internal sealed class Session : IDisposable {
         cfg.EnvironmentVariables.Remove("SF3_RESULT_PATH");
         cfg.EnvironmentVariables.Remove("SF3_REPLAY_START");
         ConfigureRanked(cfg);
+        ConfigureRecovery(cfg);
         cfg.EnvironmentVariables.Remove("SF3_VOTE_TEST");
         cfg.EnvironmentVariables.Remove("SF3_RECORD_ONLY");
         cfg.EnvironmentVariables.Remove("SF3_CONTROLS_MAP");
@@ -357,7 +370,7 @@ internal sealed class Session : IDisposable {
             rtt=milliseconds==0?Lang.Get("  ·  <1 мс"):"  ·  "+milliseconds+Lang.Get(" мс");
         }
         if(!starting){
-            Health.Samples.Observe(ev["path"] as string,us);
+            Health.Samples.Observe(ev["path"] as string,us,ev);
         }
         if(starting)Health.Delay=delay=DelayAtStart(delay,AutomaticGameDelay,ev["path"] as string,milliseconds);
         Hud?.UpdateRoute(Route,milliseconds);
@@ -404,12 +417,17 @@ internal sealed class Session : IDisposable {
                 // The normal window exit is distinct from the GGPO timeout
                 // and from a window closed by Stop() on a master decision.
                 WindowClosed=rc==0;
+                if(rc!=0)ClientDiagnostics.Record(Incident.EmulatorExit,exit:rc);
                 Stop(rc==0?Lang.Get("Игра завершена."):Lang.Get("FBNeo закрылся с кодом ")+rc+".",rc!=0);
             } else if(Online&&!Alive(net)) {
                 net.WaitForExit();
                 bool fail=game==null||net.ExitCode!=0;
+                if(fail)ClientDiagnostics.Record(Incident.TransportExit,exit:net.ExitCode);
                 Stop(fail?NetError():Lang.Get("Соединение закрыто."),fail);
-            } else if(game==null&&now>180)Stop(Lang.Get("Время подключения истекло."),true);
+            } else if(game==null&&now>180){
+                ClientDiagnostics.Record(Incident.ConnectionTimeout);
+                Stop(Lang.Get("Время подключения истекло."),true);
+            }
             else if(game!=null&&Online){
                 Stats();
                 if(Hud!=null){

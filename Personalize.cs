@@ -167,7 +167,7 @@ internal sealed partial class Shell {
            Session.DelayAtStart(3,false,"direct",4)!=3||Session.DelayAtStart(3,true,"relay",130)!=3||
            Session.DelayAtStart(3,true,"direct",-1)!=3||Session.DelayAtStart(3,true,null,0)!=3)
             throw new InvalidDataException("Post-consent GGPO delay");
-        int[] pings={30,60,100,150,200},expected={1,1,2,3,4};
+        int[] pings={30,60,100,139,140,150,174,175,200,250},expected={1,1,2,3,4,4,4,5,5,5};
         for(int i=0;i<pings.Length;i++){
             int rtt=pings[i];
             if(Session.DelayAtStart(5,true,"direct",rtt)!=expected[i]||
@@ -194,7 +194,8 @@ internal sealed partial class Shell {
         }
         for(int i=0;i<=5;i++){
             ranked.ping=Math.Max(1,i*50);
-            if(DelayFor(AutomaticDelay,ranked,other,out bool poor)!=i||poor!=(ranked.ping>140))
+            int expectedDelay=i>=3?Math.Min(5,i+1):i;
+            if(DelayFor(AutomaticDelay,ranked,other,out bool poor)!=expectedDelay||poor!=(ranked.ping>140))
                 throw new InvalidDataException("Ranked GGPO delay "+i);
         }
         ranked.ping=97;

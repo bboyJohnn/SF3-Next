@@ -20,8 +20,8 @@ using Microsoft.Win32;
 #if SF3_QA
 [assembly: AssemblyMetadata("SF3_QA","1")]
 #endif
-[assembly: AssemblyVersion("0.9.70.0")]
-[assembly: AssemblyFileVersion("0.9.70.0")]
+[assembly: AssemblyVersion("0.9.87.0")]
+[assembly: AssemblyFileVersion("0.9.87.0")]
 namespace Next {
 internal sealed partial class Shell : Window {
     readonly FrameworkElement ui;
@@ -158,6 +158,7 @@ internal sealed partial class Shell : Window {
             T("Seat").Text=standalone?Lang.Get("FBNEO    /    ЭМУЛЯТОР"):training?Lang.Get("FBNEO    /    ТРЕНИРОВКА"):side==0?Lang.Get("FBNEO    /    ОФЛАЙН"):side==1?Lang.Get("ИГРОК 1    /    ХОСТ"):Lang.Get("ИГРОК 2    /    ГОСТЬ");
             RefreshRoom();ShowPage(FromHall?"Hall":"Session");
         } catch(Exception e) {
+            ClientDiagnostics.Record(Incident.StartGame,e);
             session.Stop(e is InvalidOperationException||e is IOException?e.Message:Lang.Get("Ошибка запуска. Проверьте права на папку игры."),true);
             if(!FromHall){RefreshRoom();ShowPage("Session");}
         }
@@ -195,7 +196,7 @@ internal sealed partial class Shell : Window {
         if(Testing&&!SpacesTest){if(SocialTest){CheckSocial();return;}if(ProfileTest){CheckPlayerProfiles();return;}if(WatchTest)TestBroadcast();else if(FourTest)TestTables();else if(hallTest)TestHallStep();else TestStep();}
         if(current==null)return;
         var a=current;
-        try{a.Tick();}catch(Exception){a.Stop(Lang.Get("Ошибка при обмене данными с FBNeo или sf3-net."),true);}
+        try{a.Tick();}catch(Exception e){ClientDiagnostics.Record(Incident.GameTick,e);a.Stop(Lang.Get("Ошибка при обмене данными с FBNeo или sf3-net."),true);}
         if(!a.Ended){RefreshRoom();return;}
         if(a.Online)SeriesTick();
         if(Testing&&!SpacesTest) {
@@ -326,6 +327,14 @@ internal sealed partial class Shell : Window {
         InitNavigation();
         ControlsChanged+=options=>current?.SwitchControls(options);
         InitStartupPanel();InitHealth();InitMedia();InitLobby();InitTraining();InitSpaces();InitEmulatorPanel();InitMatchmaking();InitInvitation();InitLayout();InitSpectator();InitBoards();
+        On("OpenErrorLogs",()=>{
+            try{
+                var dir=ClientDiagnostics.Folder();
+                using(var window=Process.Start(new ProcessStartInfo(dir){UseShellExecute=true})){}
+            }catch(Exception e)when(e is IOException||e is UnauthorizedAccessException||e is System.ComponentModel.Win32Exception||e is InvalidOperationException){
+                MessageBox.Show(this,TT("Не удалось открыть папку отчётов.","Could not open the reports folder."),"SF3 Next");
+            }
+        });
         Activated+=(s,e)=>{if(social!=null)RefreshSocial();};
         Closing+=async(s,e)=>{
             CloseSocial(false);ClosePlayerCard();
@@ -520,6 +529,7 @@ internal sealed partial class Shell : Window {
     [STAThread] public static int Main(string[] args) {
         try {
             if(UpdateInstall.Handle(args))return Environment.ExitCode;
+            ClientDiagnostics.Attach();
 #if SF3_QA
             var app=new Application();
             if(!LabRun(args))return RunInteractive(app,args);
@@ -531,6 +541,7 @@ internal sealed partial class Shell : Window {
             return RunInteractive(new Application(),args);
 #endif
         } catch(Exception ex) {
+            ClientDiagnostics.Record(Incident.Startup,ex);
             if(args.FirstOrDefault()=="--preview")File.WriteAllText(Path.Combine(PreviewDir,"preview.txt"),ex.ToString());
             else if(args.Length==2&&args[0].StartsWith("--test-seat")&&args[0].Length==12&&
                     args[0][11]>='1'&&args[0][11]<='9'&&Guid.TryParseExact(args[1],"N",out Guid testId)){

@@ -9,26 +9,32 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/bboyJohnn/SF3-Next/releases/download/v0.9.70/SF3-Next-0.9.70-windows-x64.zip"><strong>⬇ Download for Windows</strong></a>
+  <a href="https://github.com/bboyJohnn/SF3-Next/releases/download/v0.9.87/SF3-Next-0.9.87-windows-x64.zip"><strong>⬇ Download for Windows</strong></a>
   &nbsp; · &nbsp; <a href="https://discord.gg/NkuJc5cvu"><strong>💬 Join Discord</strong></a>
   &nbsp; · &nbsp; <a href="https://github.com/bboyJohnn/SF3-Next/issues">Report a bug</a>
 </p>
 
-<p align="center"><sub>ALPHA &nbsp; / &nbsp; 0.9.70 &nbsp; / &nbsp; FBNeo &nbsp; + &nbsp; GGPO rollback &nbsp; / &nbsp; Iroh over QUIC</sub></p>
+<p align="center"><sub>ALPHA &nbsp; / &nbsp; 0.9.87 &nbsp; / &nbsp; FBNeo &nbsp; + &nbsp; GGPO rollback &nbsp; / &nbsp; Iroh over QUIC</sub></p>
 
 [First launch](#first-launch) · [Play](#play) · [Network graph](#network-graph) · [Match report](#match-report) · [Ranked sets](#ranked-sets) · [Tournaments](#tournaments) · [Training](#training) · [Replays](#replays) · [Account](#account) · [Help](#help) · [Source](#source-materials) · [Credits](#credits)
 
 > [!NOTE]
 > **Testing the netcode?** Try the [network graph](#network-graph) and share a [match report](#match-report) with your feedback. The home, settings, training and match report screenshots use 0.9.70 with sample players. The in-game graph comes from a two-player test with simulated delay. Some other examples show earlier builds.
 
+## In this release
+
+[0.9.87](https://github.com/bboyJohnn/SF3-Next/releases/tag/v0.9.87) updates GGPO frame timing, monitors connection quality and retries lobby sign-in after a disconnect. If you see stutter, note the video preset and route, then [save a match report](#match-report) before closing the client.
+
 ## First launch
 
 Use **Windows 10 or 11 x64** with **.NET Framework 4.8 or later**. The portable ZIP includes the emulator and network software. You can play without a Fightcade installation, a GitHub account or developer tools.
 
 > [!IMPORTANT]
-> **Install 0.9.70 in a new, empty folder.** New profiles start with the CRT 3×3 video preset. Existing video settings are preserved. Keep your existing Windows profile and key. If you already play, back up your account, finish any match and close SF3 Next. Keep your old installation separate. Your Windows profile stores your account and replays.
+> **Already on 0.9.70?** Back up your account, finish your match and close extra client windows. Choose **Update and restart** when prompted. Your Windows profile stores your account, settings and replays.
 
-1. Download [SF3 Next 0.9.70 for Windows x64](https://github.com/bboyJohnn/SF3-Next/releases/download/v0.9.70/SF3-Next-0.9.70-windows-x64.zip). You can check the [SHA-256 checksum](https://github.com/bboyJohnn/SF3-Next/releases/download/v0.9.70/SHA256SUMS.txt). This alpha is unsigned. Keep security protections enabled and stop if a security alert appears.
+For a fresh installation or an older layout with sf3-net.exe in the top-level folder, use a new empty folder. New profiles start with the CRT 3×3 video preset.
+
+1. Download [SF3 Next 0.9.87 for Windows x64](https://github.com/bboyJohnn/SF3-Next/releases/download/v0.9.87/SF3-Next-0.9.87-windows-x64.zip). You can check the [SHA-256 checksum](https://github.com/bboyJohnn/SF3-Next/releases/download/v0.9.87/SHA256SUMS.txt). This alpha is unsigned. Keep security protections enabled and stop if a security alert appears.
 2. **Extract the entire ZIP** to a new folder you can write to. Never extract it over an older installation.
 3. Put your own **`sfiii3.zip`** and **`sfiii3nr1.zip`** in `ROMs`, or point the client to a folder containing both. Keep these two archives zipped.
 4. Run **`SF3-Next.exe`** in the top-level folder. It checks Windows and .NET before starting the client. Use this launcher every time.
@@ -110,7 +116,9 @@ Both players have **10 seconds** to request another game. Release any held butto
 
 The client checks connectivity through a relay. Hover over the ping in a match offer or focus the info button to see the relay measurement. The actual match ping becomes available once you connect. When no regional estimate is available, the lobby shows the relay round trip if measured. Ranked and ping-limited tournament matches require a successful check and compare the lower of the regional estimate and the measured relay round trip against the limit. A missing measurement never triggers a direct fallback.
 
-**Playing** · Both players must mark themselves ready at the table. For a challenge, the challenger sends the invitation and the other player accepts. Ranked play requires both players to accept, including any auto-accept preference they have enabled. Only then can the game try direct P2P using GGPO rollback over Iroh and QUIC. If the direct path is unavailable, the match can run through a relay. Automatic input delay uses the measured direct latency when available at launch. On relay, a slower measured path can raise the initial delay. Delay stays fixed during play. Manual settings stay unchanged.
+A yellow Relay warning means that at least 10% of the probe replies were missing or measured jitter reached 30 ms, with at least seven replies. This measures the relay check before the match. The connection used for play may differ. The warning leaves the ready and auto-accept settings unchanged.
+
+**Playing** · Both players must mark themselves ready at the table. For a challenge, the challenger sends the invitation and the other player accepts. Ranked play requires both players to accept, including any auto-accept preference they have enabled. Only then can the game try direct P2P using GGPO rollback over Iroh and QUIC. The network bridge compares measured latency, variation and missed probe replies across available paths. It favors P2P when the measurements are close and can use Relay when it performs better. Automatic input delay uses the measured route at launch. From 140 ms RTT, it reserves up to one extra frame (about 17 ms) to reduce prediction corrections. This shares the jitter allowance and keeps the five-frame limit. Delay stays fixed during play. Manual settings stay unchanged.
 
 In a match, **ping appears next to your opponent**. The rollback frame count and route appear on your side. Viewers see the players and score without either player’s network readout.
 
@@ -141,8 +149,11 @@ Open **Settings → Game → Network and rollback graph**, select **On**, then *
 | **P** | Ping in milliseconds | A higher round trip means your inputs take longer to reach the other player. |
 | **J** | Jitter in milliseconds | Spikes mean the time between sending a packet and getting a reply is changing. |
 | **R** | Rollback depth in frames | A spike shows how far GGPO had to rewind to apply late input. |
+| **L** | Outgoing QUIC packet loss | The most recent five seconds of transport data, including control packets. Values above 10% reach the top of the graph. |
 
-A match can start on **Relay** and switch to **P2P** if a direct route becomes available. The graph starts a new trace when the route changes. A dash means a fresh measurement is unavailable. The input delay stays fixed until you start a new session.
+The counter needs at least one second of data and 32 sent packets on the same connection. It resets after a path change or a long gap. Loss detection can lag, and a relay may hide losses on the underlying network. A red indicator warns about loss at 3% or more, or jitter at 30 ms or more. It does not stop the match.
+
+A match can switch between **Relay** and **P2P**. An improvement must persist for 650 ms before replacing a healthy route. When a path fails, a working backup can take over without waiting for that interval. The graph starts a new trace when the route changes. A dash means a fresh measurement is unavailable. The input delay stays fixed until you start a new session.
 
 <details>
 <summary><strong>Where is the switch?</strong></summary>
@@ -150,6 +161,12 @@ A match can start on **Relay** and switch to **P2P** if a direct route becomes a
 ![Settings, Game, Network and rollback graph](docs/screenshots/game-settings.png)
 
 </details>
+
+## Reconnection and error reports
+
+If the lobby loses its connection, leave the client open. It retries the login automatically with the same profile. A temporary outage does not queue chat messages or invitations for later delivery. Check the room after reconnecting because the server may have closed a match or released a seat. The ranked recovery deadline remains 15 seconds.
+
+**Settings → Client → Local error reports** opens the error folder on this PC. SF3 Next keeps up to 20 small JSON files in @BT@%LOCALAPPDATA%\SF3Next\client\diagnostics\errors@BT@. Entries include the app version, UTC timestamp, category and available numeric error codes or reconnect timings. The app excludes exception text, paths, account details and chat. Repeated events of the same type are limited to one every 15 seconds. Nothing is sent automatically.
 
 ## Match report
 
@@ -303,7 +320,7 @@ The client checks public GitHub Releases at startup. You can still open the clie
 
 The Windows client source lives at the repository root. Start with [App.cs](App.cs) and [Main.xaml](Main.xaml), or use [Build.ps1](Build.ps1) to compile the launcher and desktop client. See the [build guide](docs/BUILD.md) and the [MIT license](LICENSE) for the original code.
 
-GitHub’s automatic **Source code** downloads contain the repository files. The Windows package for this guide is `SF3-Next-0.9.70-windows-x64.zip`.
+GitHub’s automatic **Source code** downloads contain the repository files. The Windows package for this guide is `SF3-Next-0.9.87-windows-x64.zip`.
 
 - **Fresh install** — Find the corresponding FBNeo, GGPO and network source materials in `licenses/SF3-Sources.zip` inside the portable package.
 - **After an in-app update** — The archive on disk may belong to your previous version. Open **Settings**, find the licenses and sources panel and export the archive embedded in your running client.
@@ -315,7 +332,7 @@ SF3 Next is an independent fan project, unaffiliated with Capcom. Game names, ar
 See `LICENSE`, `NOTICE.md` and the `licenses` folder in the portable package for component credits and license terms.
 
 <p align="center">
-  <a href="#sf3-next">↑ Back to top</a> &nbsp; · &nbsp; <a href="https://github.com/bboyJohnn/SF3-Next/releases/download/v0.9.70/SF3-Next-0.9.70-windows-x64.zip"><strong>Download SF3 Next</strong></a>
+  <a href="#sf3-next">↑ Back to top</a> &nbsp; · &nbsp; <a href="https://github.com/bboyJohnn/SF3-Next/releases/download/v0.9.87/SF3-Next-0.9.87-windows-x64.zip"><strong>Download SF3 Next</strong></a>
   &nbsp; · &nbsp; <a href="https://discord.gg/NkuJc5cvu">Join Discord</a>
   &nbsp; · &nbsp; <a href="https://github.com/bboyJohnn/SF3-Next/issues">Report a bug</a>
 </p>

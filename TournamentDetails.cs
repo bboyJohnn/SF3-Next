@@ -56,7 +56,10 @@ internal sealed partial class Shell {
         var peer=hall?.players?.FirstOrDefault(p=>p.accountId==tourEnemy);
         var ping=new PingEstimate(peer?.geoMs,TourRelayMs(peer));
         var info=ping.Ms>0?ping.Text:TT("Пинг не измерен","Ping unavailable");
-        tourReading.Text=info+"   ·   "+TT("Стол ","Table ")+tourTable;
+        bool warning=peer?.quality?.Unstable==true;
+        tourReading.Text=info+"   ·   "+TT("Стол ","Table ")+tourTable+
+            (warning?"   ⚠ "+Lang.Get("Нестабильная связь через Relay"):"");
+        tourReading.Foreground=BrushOf(warning?Gold54:Ice54);
         SetPingInfo(tourReading,ping,peer?.quality);
     }
     static string TourReason(string reason){
