@@ -17,6 +17,14 @@ internal sealed class TourEvent {
     public string role {get;set;}="";
     public long start {get;set;}
     public long revision {get;set;}
+    public int drawVersion {get;set;}
+    public string[] previewSeeds {get;set;}=Array.Empty<string>();
+    public bool manualDraw {get;set;}
+    public int artVersion {get;set;}
+    public string artHash {get;set;}="";
+    public int controlVersion {get;set;}
+    public bool startHeld {get;set;}
+    public bool frozen {get;set;}
     public bool locked {get;set;}
     public bool wifi {get;set;}
     public bool reset {get;set;}
@@ -37,6 +45,9 @@ internal sealed class TourEvent {
     public TourPlayer[] players {get;set;}=Array.Empty<TourPlayer>();
     public TourMatch[] matches {get;set;}=Array.Empty<TourMatch>();
     public ChatLine[] messages {get;set;}=Array.Empty<ChatLine>();
+    public bool dualChat {get;set;}
+    public bool canPlayerChat {get;set;}
+    public ChatLine[] publicMessages {get;set;}=Array.Empty<ChatLine>();
     public string chatChannel {get;set;}="";
     public bool chatOpen {get;set;}
     public int spectatorCount {get;set;}
@@ -64,6 +75,8 @@ internal sealed class TourPlayer {
     public bool online {get;set;}
 }
 internal sealed class TourMatch {
+    public long liveSince {get;set;}
+    public int[] gameWinners {get;set;}=Array.Empty<int>();
     public bool live {get;set;}
     public string stage {get;set;}="";
     public string left {get;set;}="";
@@ -96,6 +109,19 @@ internal sealed class TourHistory {
     public bool featured {get;set;}
 }
 internal sealed class TourCall {
+    public int maxPing {get;set;}
+    public string stage {get;set;}="";
+    public string format {get;set;}="";
+    public string reason {get;set;}="";
+    public int round {get;set;}
+    public int group {get;set;}
+    public int table {get;set;}
+    public int myWins {get;set;}
+    public int otherWins {get;set;}
+    public int replayGame {get;set;}
+    public bool finalStage {get;set;}
+    public bool listed {get;set;}
+    public bool startHeld {get;set;}
     public long now {get;set;}
     public string id {get;set;}="";
     public string name {get;set;}="";

@@ -9,12 +9,12 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/bboyJohnn/SF3-Next/releases/download/v0.9.87/SF3-Next-0.9.87-windows-x64.zip"><strong>⬇ Download for Windows</strong></a>
+  <a href="https://github.com/bboyJohnn/SF3-Next/releases/download/v0.9.97/SF3-Next-0.9.97-windows-x64.zip"><strong>⬇ Download for Windows</strong></a>
   &nbsp; · &nbsp; <a href="https://discord.gg/NkuJc5cvu"><strong>💬 Join Discord</strong></a>
   &nbsp; · &nbsp; <a href="https://github.com/bboyJohnn/SF3-Next/issues">Report a bug</a>
 </p>
 
-<p align="center"><sub>ALPHA &nbsp; / &nbsp; 0.9.87 &nbsp; / &nbsp; FBNeo &nbsp; + &nbsp; GGPO rollback &nbsp; / &nbsp; Iroh over QUIC</sub></p>
+<p align="center"><sub>ALPHA &nbsp; / &nbsp; 0.9.97 &nbsp; / &nbsp; FBNeo &nbsp; + &nbsp; GGPO rollback &nbsp; / &nbsp; Iroh over QUIC</sub></p>
 
 [First launch](#first-launch) · [Play](#play) · [Network graph](#network-graph) · [Match report](#match-report) · [Ranked sets](#ranked-sets) · [Tournaments](#tournaments) · [Training](#training) · [Replays](#replays) · [Account](#account) · [Help](#help) · [Source](#source-materials) · [Credits](#credits)
 
@@ -23,18 +23,22 @@
 
 ## In this release
 
-[0.9.87](https://github.com/bboyJohnn/SF3-Next/releases/tag/v0.9.87) updates GGPO frame timing, monitors connection quality and retries lobby sign-in after a disconnect. If you see stutter, note the video preset and route, then [save a match report](#match-report) before closing the client.
+[0.9.97](https://github.com/bboyJohnn/SF3-Next/releases/tag/v0.9.97) brings live tournament broadcasts and an interactive replay player.
+
+- **Watch a bracket unfold.** Follow a table in [Live](#follow-the-tournament), switch fights and keep the action in a separate window. Streamers can capture a clean gameplay feed in OBS.
+- **Run your first event.** Try an eight-player **Demo tournament** locally before hosting. Practice changing pairings, calling matches and correcting a result.
+- **Try a different response.** Pause a [replay](#replay-player), move back one frame and press <kbd>F1</kbd> or <kbd>F2</kbd> to [take control](#replay-takeover) of either side. The recording stays intact.
 
 ## First launch
 
 Use **Windows 10 or 11 x64** with **.NET Framework 4.8 or later**. The portable ZIP includes the emulator and network software. You can play without a Fightcade installation, a GitHub account or developer tools.
 
 > [!IMPORTANT]
-> **Already on 0.9.70?** Back up your account, finish your match and close extra client windows. Choose **Update and restart** when prompted. Your Windows profile stores your account, settings and replays.
+> **Already on 0.9.87?** Back up your account, finish your match and close extra client windows. Choose **Update and restart** when prompted. Your Windows profile stores your account, settings and replays.
 
-For a fresh installation or an older layout with sf3-net.exe in the top-level folder, use a new empty folder. New profiles start with the CRT 3×3 video preset.
+For a fresh installation or an older layout with `sf3-net.exe` in the top-level folder, use a new empty folder. New profiles start with the CRT 3×3 video preset.
 
-1. Download [SF3 Next 0.9.87 for Windows x64](https://github.com/bboyJohnn/SF3-Next/releases/download/v0.9.87/SF3-Next-0.9.87-windows-x64.zip). You can check the [SHA-256 checksum](https://github.com/bboyJohnn/SF3-Next/releases/download/v0.9.87/SHA256SUMS.txt). This alpha is unsigned. Keep security protections enabled and stop if a security alert appears.
+1. Download [SF3 Next 0.9.97 for Windows x64](https://github.com/bboyJohnn/SF3-Next/releases/download/v0.9.97/SF3-Next-0.9.97-windows-x64.zip). You can check the [SHA-256 checksum](https://github.com/bboyJohnn/SF3-Next/releases/download/v0.9.97/SHA256SUMS.txt). This alpha is unsigned. Keep security protections enabled and stop if a security alert appears.
 2. **Extract the entire ZIP** to a new folder you can write to. Never extract it over an older installation.
 3. Put your own **`sfiii3.zip`** and **`sfiii3nr1.zip`** in `ROMs`, or point the client to a folder containing both. Keep these two archives zipped.
 4. Run **`SF3-Next.exe`** in the top-level folder. It checks Windows and .NET before starting the client. Use this launcher every time.
@@ -166,7 +170,7 @@ A match can switch between **Relay** and **P2P**. An improvement must persist fo
 
 If the lobby loses its connection, leave the client open. It retries the login automatically with the same profile. A temporary outage does not queue chat messages or invitations for later delivery. Check the room after reconnecting because the server may have closed a match or released a seat. The ranked recovery deadline remains 15 seconds.
 
-**Settings → Client → Local error reports** opens the error folder on this PC. SF3 Next keeps up to 20 small JSON files in @BT@%LOCALAPPDATA%\SF3Next\client\diagnostics\errors@BT@. Entries include the app version, UTC timestamp, category and available numeric error codes or reconnect timings. The app excludes exception text, paths, account details and chat. Repeated events of the same type are limited to one every 15 seconds. Nothing is sent automatically.
+**Settings → Client → Local error reports** opens the error folder on this PC. SF3 Next keeps up to 20 small JSON files in `%LOCALAPPDATA%\SF3Next\client\diagnostics\errors`. Entries include the app version, UTC timestamp, category and available numeric error codes or reconnect timings. The app excludes exception text, paths, account details and chat. Repeated events of the same type are limited to one every 15 seconds. Nothing is sent automatically.
 
 ## Match report
 
@@ -219,6 +223,8 @@ Lobby results have their own win/loss record. Only ranked matchmaking changes El
 
 ### Host an event
 
+Choose a date on the calendar and set hours and minutes in the time menu, or type the local date and time as `DD.MM.YYYY` and `HH:mm`. Use the globe button to search for countries by name or code. You can also type a comma-separated list such as `BR, AR`. Leave it empty to allow all countries.
+
 Creating an event gives you organizer controls. **Register separately if you want to compete.** For a quick event, choose **Entry → Check-in → Automatic** during creation. Once everyone has joined, use **Manage → Start now**. Starting early admits only eligible, confirmed players.
 
 | Format | Capacity | Progression |
@@ -231,7 +237,19 @@ Creating an event gives you organizer controls. **Register separately if you wan
 
 Choose random or Elo seeding, **one to eight tables**, and FT1, FT2, FT3, FT5 or FT10. You can run early matches in parallel and play finals one at a time. Organizers can appoint judges and streamers, pause an event and review interrupted sets.
 
-Checked-in competitors and spectators use separate chats. The profile shows podium finishes. Open **All events** for placements and choose **Pin to profile** to feature one of your events.
+Choose an event background when creating a tournament. Other players and spectators receive a scaled copy for the transition screen, so choose an image you want to share. In **Manage**, select two players in the draw to swap their positions before the start. Check the final pairings after check-in in case of no-shows.
+
+### Follow the tournament
+
+- **Overview** places the bracket above the event description, rules and chat. The right column lists entrants and spectators.
+- **Public** is open to everyone with access to the event. **Players** is for the organizer and confirmed entrants in the main draw. Each tab has its own draft. A judge or streamer role alone does not grant access to Players.
+- **Sign up to watch** sets a start reminder on this PC. Open the client before the event starts to receive it.
+- **Live** shows the public chat on the left and simultaneous matches on the right. Select a table to watch it in the center. Only the selected fight runs locally. Switching tables releases the previous stream and loads the next one. Stop watching before confirming your own match.
+- **Manage** brings check-ins, waitlist, staff roles and match controls together. Filter by state to find disputed sets, extend a call, hold a match for the broadcast or review a result. You can pause new calls while active games continue. **Pause all matches** also stops ongoing games. After resuming, players confirm readiness again and restart the interrupted game. Completed games still count.
+
+For a separate viewing window, open a live match and pop it out. You can switch tables from the client while keeping the window open. Toggle inputs and hitboxes to study the match, or choose **OBS output** for gameplay without client overlays. Capture the **SF3 Next | OBS** window in your streaming software. The live bracket can also open in its own window.
+
+The profile shows podium finishes. Open **All events** for placements and choose **Pin to profile** to feature one of your events.
 
 <p align="center">
   <img src="docs/screenshots/podium.png" width="82%" alt="The tournament podium with the winner in the center and the other two medalists">
@@ -266,6 +284,42 @@ To edit bindings in FBNeo, launch a game from SF3 Next, press <kbd>F5</kbd> and 
 - **Live viewing** · The table host sends confirmed inputs to authorized viewers over an encrypted Iroh relay connection. You can follow rematches with the running score. Joining a long set late can take time.
 
 The room service keeps match results and replay references with checksums. **Replay files stay on player devices.** The service manages viewer access without buffering the input stream.
+
+### Replay player
+
+Open a saved match in its own window. Click the timeline or drag the playhead to the exchange you want to study. If the replay was running, it continues from that point. If it was paused, it stays paused. Hover for a timestamp. Previously viewed sections can also show a thumbnail. As FBNeo finds round starts, labels appear above the timeline. Click a round label to jump there.
+
+To study a parry, select the current time, enter <code>01:12.50</code> and press <kbd>Enter</kbd>. Tap <kbd>←</kbd> or <kbd>→</kbd> to pause and move exactly one frame. Press <kbd>H</kbd> to inspect the attack, hurt and push boxes.
+
+### Replay takeover
+
+Pause on the frame just before a move you want to practice. Click **Take over P1** (<kbd>F1</kbd>) or **Take over P2** (<kbd>F2</kbd>). Use your usual **P1 controls** for either fighter. Press a direction or attack to start on the next frame, or press <kbd>Space</kbd> to start with no input. The opponent follows the recorded inputs, even if your move changes the outcome.
+
+With the default P1 keyboard layout, takeover also accepts a single connected gamepad. Use the D-pad or left stick and the first six buttons. If you have multiple controllers, select a P1 preset in the controls settings. The player pauses when you switch windows. In full screen, the first <kbd>Esc</kbd> returns to the replay and the next one restores the previous window size.
+
+Use <kbd>Space</kbd> to pause or resume, <kbd>F3</kbd> to retry, or <kbd>F1</kbd> / <kbd>F2</kbd> to switch sides at the original frame. The attempt stops when the recording runs out. <kbd>Esc</kbd> returns to the paused original so you can select another moment. Your replay file is unchanged.
+
+Press <kbd>I</kbd> to show both players’ inputs over the fight. Each side has twelve rows, newest at the top. White arrows show the actual direction, including diagonals. A fist means punch and a sneaker means kick. **Cyan** means light, **yellow** means medium and **red** means heavy. Symbols on the same row were held together. A gap separates sequences after at least 30 neutral frames. The counter beside a row shows how many consecutive frames the input was held. Press <kbd>K</kbd> or click **Frames** to hide or restore the counters. Hover over a row for the full input names and duration.
+
+Press <kbd>D</kbd> for **Frame data**. Pause on contact and read the attacking player's row. A green **+2** means the attacker can act two frames before the defender. A red **−3** gives the defender three frames. **0** means both recover together. Hover over the number for the contact and recovery frames. The panel reports the outcome in this recording. A hit does not predict what blocking the same move would have done.
+
+* **Startup** is the number of the first active frame, counting from one. **Active** counts attack frames. **Recovery** counts frames after the final active frame. **Total** excludes hitstop. Startup 7, active 2 and recovery 14 mean 6 frames before contact plus 2 plus 14, or **22** total. Grey on the bar marks gaps between active parts of a move.
+* During playback the totals build up. On pause at contact, the player can check up to 160 more recorded frames in a temporary emulator state and then restore the selected frame. For a multi-hit move, check the last hit. A dash means no reliable measurement. Cancels, parries, knockdowns, K.O.s and overlapping attacks can prevent a measurement. Projectile travel is not counted as active melee frames.
+* Both sides are measured locally. The player reads the same saved replays as before. No data is sent to opponents or the server.
+
+| Control | Action |
+| --- | --- |
+| <kbd>Space</kbd> | Play or pause. At the end, play starts again. |
+| <kbd>←</kbd> / <kbd>→</kbd> | Step back or forward one frame. Hold to keep stepping. |
+| <kbd>Shift</kbd> + <kbd>←</kbd> / <kbd>→</kbd> | Jump five seconds in either direction. |
+| Speed menu | Choose 0.25×, 0.5×, 1×, 1.5×, 2× or 4×. Audio plays at 1× only. |
+| <kbd>A</kbd>, then <kbd>B</kbd> | Mark the start and end of a loop. Select **Clear** to remove it. |
+| <kbd>D</kbd> | Toggle frame data for P1 and P2. |
+| <kbd>I</kbd> / <kbd>H</kbd> | Toggle inputs for both players or show hitboxes. |
+| <kbd>M</kbd> | Mute or unmute. |
+| <kbd>F11</kbd> / <kbd>Esc</kbd> | Toggle full screen. Escape leaves full screen or closes the player when windowed. |
+
+Replays contain recorded inputs. FBNeo rebuilds each game locally and keeps temporary checkpoints in memory. Loading a later game in a long set or seeking to a new section can take a moment. Playback controls apply to saved matches only.
 
 ## Account
 
@@ -320,7 +374,7 @@ The client checks public GitHub Releases at startup. You can still open the clie
 
 The Windows client source lives at the repository root. Start with [App.cs](App.cs) and [Main.xaml](Main.xaml), or use [Build.ps1](Build.ps1) to compile the launcher and desktop client. See the [build guide](docs/BUILD.md) and the [MIT license](LICENSE) for the original code.
 
-GitHub’s automatic **Source code** downloads contain the repository files. The Windows package for this guide is `SF3-Next-0.9.87-windows-x64.zip`.
+GitHub’s automatic **Source code** downloads contain the repository files. The Windows package for this guide is `SF3-Next-0.9.97-windows-x64.zip`.
 
 - **Fresh install** — Find the corresponding FBNeo, GGPO and network source materials in `licenses/SF3-Sources.zip` inside the portable package.
 - **After an in-app update** — The archive on disk may belong to your previous version. Open **Settings**, find the licenses and sources panel and export the archive embedded in your running client.
@@ -332,7 +386,7 @@ SF3 Next is an independent fan project, unaffiliated with Capcom. Game names, ar
 See `LICENSE`, `NOTICE.md` and the `licenses` folder in the portable package for component credits and license terms.
 
 <p align="center">
-  <a href="#sf3-next">↑ Back to top</a> &nbsp; · &nbsp; <a href="https://github.com/bboyJohnn/SF3-Next/releases/download/v0.9.87/SF3-Next-0.9.87-windows-x64.zip"><strong>Download SF3 Next</strong></a>
+  <a href="#sf3-next">↑ Back to top</a> &nbsp; · &nbsp; <a href="https://github.com/bboyJohnn/SF3-Next/releases/download/v0.9.97/SF3-Next-0.9.97-windows-x64.zip"><strong>Download SF3 Next</strong></a>
   &nbsp; · &nbsp; <a href="https://discord.gg/NkuJc5cvu">Join Discord</a>
   &nbsp; · &nbsp; <a href="https://github.com/bboyJohnn/SF3-Next/issues">Report a bug</a>
 </p>

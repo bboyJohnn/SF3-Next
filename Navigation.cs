@@ -188,6 +188,9 @@ internal sealed partial class Shell {
     }
     FrameworkElement NavScope(){
         if(InvitationOpen)return Q<Grid>("Invitation");
+        if(tourPopup?.IsVisible==true)return tourPopup;
+        if(demoAlert?.IsVisible==true)return demoAlert;
+        if(viewerAlert?.IsVisible==true)return viewerAlert;
         if(noticesShade!=null)return noticesShade;
         if(social?.EmojiPanel.IsVisible==true)return social.EmojiPanel;
         if(social!=null&&page!="Friends")return social.Shade;
@@ -419,6 +422,9 @@ internal sealed partial class Shell {
     }
     void NavBack(){
         if(InvitationOpen){FocusNav(B("InvitationNo"));return;}
+        if(tourPopup?.IsVisible==true){DismissTourAlert();return;}
+        if(demoAlert?.IsVisible==true){DemoDismiss();return;}
+        if(viewerAlert?.IsVisible==true){DismissViewerAlert();return;}
         if(CloseNotices())return;
         if(CancelEmulatorBinding())return;
         if(!(CloseSpaceForm()||CloseEmotes()||CloseSocial()||ClosePlayerCard()||CloseProfile())){

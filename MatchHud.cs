@@ -44,8 +44,15 @@ internal sealed partial class Shell {
         var right=table.seats.FirstOrDefault(x=>x.side==2)??table.seats.Last();
         var a=hall.players.FirstOrDefault(p=>p.id==left.id);
         var b=hall.players.FirstOrDefault(p=>p.id==right.id);
-        session.Hud=new MatchHud(HudOptions.LoadMask(lab),1,left.name,a?.country,right.name,b?.country,dir,
-            a==null?"":Tier(a.elo),b==null?"":Tier(b.elo),true);
+        if(session.Hud==null)
+            session.Hud=new MatchHud(HudOptions.LoadMask(lab),1,left.name,a?.country,right.name,b?.country,dir,
+                a==null?"":Tier(a.elo),b==null?"":Tier(b.elo),true);
+        else{
+            session.Hud.SetPlayer(1,left.name,a?.country);
+            session.Hud.SetPlayer(2,right.name,b?.country);
+            session.Hud.SetGrade(1,a==null?"":Tier(a.elo));
+            session.Hud.SetGrade(2,b==null?"":Tier(b.elo));
+        }
     }
 }
 
@@ -80,7 +87,7 @@ internal sealed class MatchHud:IDisposable {
         Put(2200,"FT2  ·  "+Lang.Get("Победитель"),80);
     }
     // FBNeo builds the checkpoint locally. Only the origin and score are sent.
-    internal void BeginWatch(BroadcastState state){
+    internal void BeginWatch(BroadcastState state,bool verifyScreen=false){
         if(!viewer)throw new InvalidOperationException();
         if(!string.IsNullOrEmpty(state.tournament))TournamentSet(state.target,state.baseLeft,state.baseRight);
         WatchEdge(state.frames);
@@ -88,9 +95,11 @@ internal sealed class MatchHud:IDisposable {
         view.Write(3380,state.gameNumber);
         view.Write(3384,state.leftWins);
         view.Write(3388,state.rightWins);
-        if(SeriesTest)view.Write(3392,1);
+        if(SeriesTest||verifyScreen)view.Write(3392,1);
     }
     internal long WatchFirstTick=>view.ReadInt64(3408);
+    internal int TourGeneration=>viewer?view.ReadInt32(3620):0;
+    internal int TourResumedFrame=>viewer?view.ReadInt32(3624):0;
     internal int WatchSampleFrame=>view.ReadInt32(3396);
     internal uint WatchSampleHash=>view.ReadUInt32(3400);
     internal int WatchFrame=>view.ReadInt32(3212);
@@ -147,7 +156,7 @@ internal sealed class MatchHud:IDisposable {
         int value=grade!=null&&grade.Length==1&&"DCBAS".IndexOf(grade[0])>=0?grade[0]:0;
         view.Write(side==1?2692:2696,value);
     }
-    void SetPlayer(int side,string name,string code){
+    internal void SetPlayer(int side,string name,string code){
         var flag=Shell.HudFlag(code);
         view.WriteArray(side==1?208:848,flag,0,flag.Length);
         Put(side==1?16:112,name,48);

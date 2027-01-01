@@ -133,7 +133,7 @@ internal sealed partial class Shell {
         B("Hall").IsEnabled=false;
         if(wire==null)return;
         // A private or offline session must never be interrupted by a public challenge.
-        connected=false;UpdateOwnTier();RefreshProfileAvatars();offer=null;rosterStamp="";feedStamp="";
+        connected=false;TourAlertTick();UpdateOwnTier();RefreshProfileAvatars();offer=null;rosterStamp="";feedStamp="";
         Q<StackPanel>("Roster").Children.Clear();T("OnlineCount").Text="—";SendFlag();
         T("Presence").Text=Lang.Get("Локальный сеанс");Post("leave");
     }
@@ -349,6 +349,11 @@ internal sealed partial class Shell {
                 Info("");connected=true;
             }
             T("Presence").Text=reply.viewerOnly?Lang.Get("В сети   ·   Зритель"):Lang.Get("В сети   ·   Профиль ")+account;
+            // During a tournament publish the confirmed cursor on the next
+            // 200 ms tick. Reduce viewer polling again after the first packet.
+            if(action=="watchpush"&&!string.IsNullOrEmpty(offer?.tournament)||
+               action=="read"&&viewSession?.TournamentScreen==true&&received==viewBase)
+                nextPoll=age.ElapsedMilliseconds+70;
             ApplyLobby(reply);
             if(legacy)Info(Lang.Get("Этот мастер пока не передаёт выбранный аватар."));
         }catch(Exception ex){
@@ -369,7 +374,19 @@ internal sealed partial class Shell {
             if(action=="space_chat"){roomPosting=false;SendFlag();}
             if(action=="search"||action=="cancel_search"){searchPending=false;rosterStamp="";if(!closing)LayoutUpdate();}
             pending--;job.Release();
-            if(action=="tournament")TourReply(reference,tourAnswer);
+            if(action=="tournament"){
+                // Updating tournament chat/standings must not delay the next stream read.
+                if(hall?.watch!=null && connected)nextPoll=0;
+                TourReply(reference,tourAnswer);
+                // Start the first local stream read on the accepted desk now,
+                // after releasing the command lock. Retries stay on HallTick.
+                if(reference=="watch"&&tourAnswer==hall&&TourEmbedded(hall?.watch)&&
+                   string.IsNullOrEmpty(hall.error)&&connected&&pending==0&&wire!=null&&
+                   !closing&&!quitting&&!tourLeavePending&&!forceRefresh&&
+                   viewSession?.TournamentScreen==true&&viewSession.Running&&!viewSession.Stopping&&
+                   viewStream==hall.watch.stream&&received==viewBase)
+                    PumpStream();
+            }
             if(!closing&&!quitting&&(action=="sit"||action=="stand"||action=="confirm"||action=="watch"||action=="unwatch"))LayoutUpdate();
             if(IsSpaceOp(action)){
                 SpaceReply(action,extraError);
@@ -404,6 +421,7 @@ internal sealed partial class Shell {
     long nextReady;
     void ApplyLobby(LobbyState reply){
         var prior=offer;
+        var priorWatch=hall?.watch;
         bool changed=hall?.space?.id!=reply.space?.id;
         hall=reply;offer=reply.duel;UpdateOwnTier();RefreshProfileAvatars();
         // Room shutdown can remove duel from the snapshot before FBNeo exits.
@@ -432,7 +450,8 @@ internal sealed partial class Shell {
         if(FromHall&&offer!=null&&offer.id!=matchId)current?.Stop(Lang.Get("Сессия на столе сменилась."));
         RefreshRanking();
         
-        SyncView(reply.watch);
+        SyncView(tourLeavePending&&TourEmbedded(reply.watch)?null:reply.watch);
+        TourStreamChanged(priorWatch,reply.watch);
         TourAlert(reply.tourCall);
         SendFlag();
         DrawTables();DrawChat();DrawPlayers();DrawOffer();LayoutUpdate();

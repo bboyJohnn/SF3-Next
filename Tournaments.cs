@@ -14,7 +14,7 @@ using System.Windows.Media.Animation;
 using System.Windows.Threading;
 namespace Next {
 internal sealed partial class Shell {
-    string tourView="list",tourTab="overview",tourMessage="",tourFocus="",tourAccount="",tourToastKey="",tourLoaded="",tourDraft="";
+    string tourView="list",tourTab="overview",tourMessage="",tourFocus="",tourAccount="",tourLoaded="",tourDraft="";
     long tourNext,tourLastSound,tourOverlayNext;
     int tourFilter,tourSort,tourPick;
     bool tourBusy,tourCalendar,tourCodeEntry,tourCheckShown;
@@ -27,8 +27,6 @@ internal sealed partial class Shell {
     TourEvent[] tourList=Array.Empty<TourEvent>();
     TourEvent tourEvent;
     TourHistory[] tourRows=Array.Empty<TourHistory>();
-    TourCall tourCall;
-    Border tourToast;
     TextBlock tourTime,tourBanner,tourReading;
     string tourEnemy="";
     int tourTable;
@@ -99,8 +97,12 @@ internal sealed partial class Shell {
     }
     void TourRender(bool keepScroll=false){
         if(page!="Tournaments")return;
+        if(tourView!="demo"&&demoCup!=null){DemoExit();}
+        TourManageClearTimers();
+        CastDetach(ref castCover);castScreen=null;artProgress=null;
+        tourPicture=null;tourBuffer=tourScore=null;
         var container=Q<Border>("TournamentsPage");
-        var focused=tourEntry!=null&&tourEntry.IsKeyboardFocusWithin?tourEntry:null;
+        var focused=demoChatEntry?.IsKeyboardFocusWithin==true?demoChatEntry:tourEntry!=null&&tourEntry.IsKeyboardFocusWithin?tourEntry:null;
         int caret=focused?.SelectionStart??0,selection=focused?.SelectionLength??0;
         double py=tourPlayersList?.VerticalOffset??0,vy=tourViewersList?.VerticalOffset??0,ry=tourRuleScroll?.VerticalOffset??0;
         tourPlayersList=null;tourViewersList=null;tourRuleScroll=null;
@@ -109,23 +111,26 @@ internal sealed partial class Shell {
         tourScroll=null;tourTime=null;tourReading=null;
         if(tourView=="event"&&tourEvent!=null){
             tourCheckShown=TourCheckable(tourEvent);
-            if(tourCall?.id==tourEvent.id&&tourToast!=null)tourToast.Visibility=Visibility.Collapsed;
         }
         FrameworkElement content;
-        if(tourView=="form")content=TourForm();
+        if(tourView=="demo"&&demoCup!=null)content=DemoView();
+        else if(tourView=="form")content=TourForm(ArtPick);
         else if(tourView=="history")content=TourHistoryPage();
         else if(tourView=="event"&&tourEvent!=null)content=TourDetail(tourEvent);
         else content=TourBrowser();
         tourBanner=TL("",14,Gold54,true,true);TourNotice(tourMessage);
         var host=TD(null,content,tourBanner);
         container.Child=TM(host,18,14,18,14);
+        if(!DrawEditing(CastCurrent))seedPerson="";
+        CastRefresh();
+        if(tourView=="demo")DemoAlertTick();
         if(tourScroll!=null&&y>0)tourScroll.ScrollToVerticalOffset(y);
         if(keepScroll){
             if(py>0)tourPlayersList?.ScrollToVerticalOffset(py);
             if(vy>0)tourViewersList?.ScrollToVerticalOffset(vy);
             if(ry>0)tourRuleScroll?.ScrollToVerticalOffset(ry);
         }
-        if(focused!=null&&focused==tourEntry&&container.IsAncestorOf(focused)){
+        if(focused!=null&&(focused==tourEntry||focused==demoChatEntry)&&container.IsAncestorOf(focused)){
             focused.Focus();
             focused.Select(caret,selection);
         }
@@ -150,11 +155,16 @@ internal sealed partial class Shell {
         tourReturn="";tourNext=0;tourMessage="";
     }
     void TourPage(string next){
+        if(next!="Tournaments"){seedPerson="";CastClose();CastStop();}
+        if(next!="Tournaments"&&tourView=="demo"){DemoExit();tourView="list";tourMessage="";}
+        if(next!="Tournaments"&&tourDesk!="")TourStopWatch();
         if(next!="Tournaments"){CancelTourReturn();tourPendingOpen="";tourBracketId="";tourBanner=null;tourTime=null;tourReading=null;return;}
         TourRender();
         if(!Preview&&tourReturn==""&&tourView!="form"&&tourNext<=age.ElapsedMilliseconds)TourRefresh();
     }
     void TourHome(){
+        if(tourDesk!="")TourStopWatch();
+        DemoExit();manageExtra=0;
         CancelTourReturn();TourClearChat();
         tourView="list";tourEvent=null;tourFocus="";tourPendingOpen="";tourBracketId="";tourPick=0;tourDay=null;tourDraft="";tourMessage="";tourCodeEntry=false;
         TourRender();TourRefresh();
@@ -166,25 +176,42 @@ internal sealed partial class Shell {
         else if(tourView=="history"){tourRequestAccount=tourAccount;TourSend("history",new{player=tourAccount});}
     }
     void TourOpen(string id){
+        if(viewerOpenId!=id)viewerOpenId="";
         CancelTourReturn();
-        if(Preview){tourEvent=tourList.FirstOrDefault(e=>e.id==id);tourView="event";tourTab=tourBracketId==id?"bracket":"overview";tourBracketId="";TourRender();return;}
+        if(Preview){
+            tourEvent=tourList.FirstOrDefault(e=>e.id==id);tourView="event";
+            tourTab=viewerOpenId==id&&tourEvent!=null&&TourRunning(tourEvent)?"live":tourBracketId==id?"bracket":"overview";
+            tourBracketId=viewerOpenId="";TourRender();return;
+        }
         if(tourBusy){tourPendingOpen=id;return;}
         tourPendingOpen="";
+        if(tourDesk!=""&&tourDesk!=id)TourStopWatch();
         if(tourEvent?.id!=id)TourClearChat();
         tourFocus=id;tourMessage="";tourPick=0;tourTab="overview";tourDraft="";
         TourSend("get",new{id});
     }
-    void TourSend(string op,object body){
+    bool tourOverlayRequest;
+    void TourSend(string op,object body,bool overlay=false,byte[] artwork=null){
+        bool alert=tourAlertSending!=""&&(op=="check"||op=="ready");
+        if(tourView=="demo"&&!overlay&&op!="history"&&!alert)return;
         if(tourBusy){TourNotice(TT("Дождитесь ответа сервера.","Waiting for server."));return;}
         if(!connected||wire==null||hall?.tourVersion!=1){TourNotice(TT("Турниры доступны после подключения к мастеру 0.9.55.","Connect to a 0.9.55 master to use tournaments."));return;}
-        tourBusy=true;tourNext=age.ElapsedMilliseconds+2500;
-        if(op!="list"&&op!="get"&&op!="history")TourNotice("");
+        if(op=="create"){
+            if(artwork!=null&&artPending!=""){TourNotice(TT("Дождитесь загрузки фона.","Wait for the artwork upload."));return;}
+            createArtwork=artwork;
+        }
+        tourBusy=true;tourOverlayRequest=overlay;
+        if(!overlay&&!alert)tourNext=age.ElapsedMilliseconds+2500;
+        if(!alert&&op!="list"&&op!="get"&&op!="history")TourNotice("");
         Post("tournament",tourJson.Serialize(body),op);
     }
     static string TourError(string key){
         switch(key){
             case "muted":return TT("Вам временно ограничили отправку сообщений.","Your chat privileges are temporarily suspended.");
             case "tour_channel":return TT("Канал изменился. Проверьте адресатов перед отправкой.","Channel changed. Check the recipients before sending.");
+
+            case "tour_cascade":return TT("Результат влияет на следующие матчи. Откройте решение ещё раз.","Later sets depend on this result. Review the decision again.");
+            case "tour_stale":return TT("Сетка уже изменилась. Выберите матч заново.","Bracket changed. Select the match again.");
             case "tour_missing":return TT("Турнир не найден. Проверьте код.","Tournament not found. Check the code.");
             case "tour_access":return TT("Нет доступа к турниру или действию.","No access to this event or action.");
             case "tour_settings":return TT("Проверьте параметры турнира и время начала.","Check tournament settings and start time.");
@@ -206,7 +233,25 @@ internal sealed partial class Shell {
         }
     }
     void TourReply(string op,LobbyState r){
+        var artwork=op=="create"?createArtwork:null;
+        if(op=="create")createArtwork=null;
         tourBusy=false;if(closing||quitting)return;
+        if(ArtReply(op,r))return;
+        if(ViewerReply(op,r))return;
+        if(TourAlertReply(r))return;
+        // Background OBS polls must never change the active event, its chat or its refresh deadline.
+        if(tourOverlayRequest){
+            tourOverlayRequest=false;
+            if(r?.tourney!=null&&string.IsNullOrEmpty(r.error))TourOverlayTick(r.tourney);
+            else if(r?.error=="tour_missing"||r?.error=="tour_access")tourBroadcast?.Close();
+            return;
+        }
+        TourManageReply(op,r);
+        if(op=="watch"&&tourWatchRequest!=""){
+            bool ok=r?.watch!=null&&string.IsNullOrEmpty(r.error);
+            TourWatchReply(ok);
+            if(ok)return;
+        }
         if(r==null||!string.IsNullOrEmpty(r.error)){
             if(op=="get"&&tourReturn!=""&&tourFocus==tourReturn){
                 if(r==null||r.error=="network"||r.error=="session_expired"||r.error=="rate_limited")tourNext=age.ElapsedMilliseconds+1200;
@@ -215,8 +260,15 @@ internal sealed partial class Shell {
             if(op=="chat")tourSent=null;
             if((op=="chat"||op=="get")&&(r?.error=="tour_channel"||r?.error=="tour_access"||r?.error=="tour_missing")){
                 TourClearChat();
+                if(op=="get"&&r.error!="tour_channel"&&tourEvent!=null&&
+                    (tourFocus==""||tourFocus==tourEvent.id)){
+                    if(tourBroadcastId==tourEvent.id)tourBroadcast?.Close();
+                    CastClose();
+                    if(tourDesk==tourEvent.id)TourStopWatch();
+                }
                 if(tourEvent!=null){
-                    tourEvent.chatChannel="";tourEvent.chatOpen=false;tourEvent.messages=Array.Empty<ChatLine>();
+                    tourEvent.chatChannel="";tourEvent.chatOpen=false;tourEvent.messages=tourEvent.publicMessages=Array.Empty<ChatLine>();
+                    tourEvent.canPlayerChat=tourEvent.dualChat=false;
                     tourEvent.spectators=Array.Empty<TourSpectator>();tourEvent.spectatorCount=0;
                     if(tourView=="event")TourRender(true);
                 }
@@ -252,22 +304,29 @@ internal sealed partial class Shell {
         bool opening=tourFocus==e.id||op=="create"||op=="join";
         if(!opening&&(tourView!="event"||tourEvent?.id!=e.id))return;
         bool switched=tourEvent?.id!=e.id;
+        // The editor and video stay mounted when the only change is chat.
+        // Old snapshots are local to this view and are replaced below.
+        if(!switched&&tourEvent!=null){
+            tourEvent.messages=e.messages;tourEvent.publicMessages=e.publicMessages;
+        }
         bool changed=switched||tourEvent==null||tourEvent.revision!=e.revision||tourJson.Serialize(e)!=tourJson.Serialize(tourEvent);
-        if(tourChatKey!=TourScope(e))TourClearChat();
+        TourCheckChat(e);
         if(op=="chat"){
-            if(tourEntry!=null&&tourSent==tourEntry.Text)tourEntry.Clear();
-            tourSent=null;
+            if(tourEntry!=null&&tourSentKey==tourChatKey&&tourSent==tourEntry.Text)tourEntry.Clear();
+            if(tourDrafts.TryGetValue(tourSentKey,out var acknowledged)&&acknowledged==tourSent)tourDrafts.Remove(tourSentKey);
+            tourSent=null;tourSentKey="";
         }
         if(opening){tourFocus="";tourTab=tourBracketId==e.id?"bracket":"overview";tourBracketId="";tourView="event";tourMessage="";tourCodeEntry=false;tourPick=0;}
+        if(opening&&viewerOpenId==e.id){viewerOpenId="";if(TourRunning(e))tourTab="live";}
         bool ended=e.state=="done"&&tourEvent?.state!="done";
         if(ended){tourTab="overview";tourPick=0;}
         tourEvent=e;
         
-        if(tourView=="event"&&page=="Tournaments"&&(changed||opening||op!="get")){
-            if(!opening&&!ended&&tourView=="event"&&tourChatPanel!=null&&
-                (tourTab=="chat"||tourTab=="overview"))TourChatRefresh(e);
-            TourRender(!opening&&!ended);
+        if(tourView=="event"&&page=="Tournaments"){
+            if(changed||opening||(op!="get"&&op!="chat"))TourRender(!opening&&!ended);
+            else if(tourTab=="chat"||tourTab=="overview"||tourTab=="live")TourChatRefresh(e);
         }
+        if(artwork!=null)ArtCreated(e,artwork);
     }
     SoundPlayer tourSound;
     void TourVictory(){
@@ -279,9 +338,15 @@ internal sealed partial class Shell {
         }catch(Exception){SystemSounds.Asterisk.Play();}
     }
     void TourTick(){
+        DemoTick();
+        TourManageTick();
+        TourCheckLeave();
         if(tourMiniPending)TourRequestHistory();
         if(tourTime!=null){tourTime.Text=TourClock(tourDeadline,tourRecovery);TourQuality();}
-        if(!connected&&tourToast!=null)TourAlert(null);
+        TourAlertTick();
+        if(tourView=="demo")DemoAlertTick();
+        ViewerTick();
+        ArtPump();
         if(tourReturn!=""){
             if(page!="Tournaments"||tourView!="list"||tourCodeEntry||current!=null||IsViewing)CancelTourReturn();
             else{
@@ -293,40 +358,27 @@ internal sealed partial class Shell {
                 return;
             }
         }
+        if(tourView=="demo")return;
         if(!tourBusy&&tourPendingOpen!=""&&page=="Tournaments"&&connected&&tourView!="form"){
             TourOpen(tourPendingOpen);return;
         }
         if(page=="Tournaments"&&tourView=="event"&&tourEvent!=null&&tourCheckShown!=TourCheckable(tourEvent))TourRender(true);
-        if(tourBroadcast!=null&&connected&&!tourBusy&&pending==0&&age.ElapsedMilliseconds>=tourOverlayNext&&(page!="Tournaments"||IsViewing||tourEvent?.id!=tourBroadcastId)){tourOverlayNext=age.ElapsedMilliseconds+2500;TourSend("get",new{id=tourBroadcastId});return;}
-        if(page!="Tournaments"||!connected||hall?.tourVersion!=1||tourBusy||pending>0||age.ElapsedMilliseconds<tourNext||current!=null||IsViewing)return;
+        if(tourBroadcast!=null&&connected&&!tourBusy&&pending==0&&age.ElapsedMilliseconds>=tourOverlayNext&&(page!="Tournaments"||tourEvent?.id!=tourBroadcastId)){tourOverlayNext=age.ElapsedMilliseconds+2500;TourSend("get",new{id=tourBroadcastId},true);return;}
+        if(page!="Tournaments"||!connected||hall?.tourVersion!=1||tourBusy||pending>0||age.ElapsedMilliseconds<tourNext||current!=null)return;
         tourNext=age.ElapsedMilliseconds+(tourView=="event"?1800:5500);
         if(tourView=="list"&&!tourCodeEntry||tourView=="event")TourRefresh();
-    }
-    void TourAlert(TourCall c){
-        SyncTourTime(c?.now??0);
-        tourCall=c;string key=c==null?"":c.id+"/"+c.match+"/"+c.state+"/"+c.ready+"/"+c.until;
-        if(key==tourToastKey)return;tourToastKey=key;
-        var root=Q<Grid>("CanvasRoot");
-        if(tourToast!=null){root.Children.Remove(tourToast);tourToast=null;}
-        if(c==null||c.ready||current!=null||(page=="Tournaments"&&tourView=="event"&&tourEvent?.id==c.id))return;
-        var go=TA(TT("К турниру","Open event"),()=>{
-            tourToast.Visibility=Visibility.Collapsed;
-            tourView="list";tourNext=age.ElapsedMilliseconds+2500;ShowPage("Tournaments");TourOpen(c.id);
-        },true);
-        var title=TL(c.name,15,Gold54,true);
-        var dismiss=TA("×",()=>{tourToast.Visibility=Visibility.Collapsed;});
-        tourToast=TB(TG("* Auto Auto",TS(title,TL(c.state=="check"?TT("Подтвердите участие","Check in now"):TT("Матч против ","Play ")+c.opponent)),go,dismiss),Ink54,14,8,Gold54);
-        tourToast.Width=535;tourToast.HorizontalAlignment=HorizontalAlignment.Right;tourToast.VerticalAlignment=VerticalAlignment.Top;
-        tourToast.Margin=new Thickness(0,8,18,0);Grid.SetRow(tourToast,1);Grid.SetColumnSpan(tourToast,5);
-        Panel.SetZIndex(tourToast,485);root.Children.Add(tourToast);
-        if(!Preview&&!Testing)SystemSounds.Asterisk.Play();
     }
     FrameworkElement TourBrowser(){
         var title=TH(ArcadeTitle(Lang.Get("Турниры"),23),TM(TL(TT("Время на этом ПК","Local time"),13,Dim54),16));
         var buttons=TH(TLink(TT("Список","List"),()=>{CancelTourReturn();tourCalendar=false;tourDay=null;TourRender();},!tourCalendar),
-            TLink(TT("Календарь","Calendar"),()=>{CancelTourReturn();tourCalendar=true;tourDay=null;TourRender();},tourCalendar),
-            TA(TT("По коду","Join by code"),()=>{CancelTourReturn();tourCodeEntry=!tourCodeEntry;TourRender();}),
-            TA(TT("+   Создать турнир","+   New tournament"),()=>{CancelTourReturn();tourMessage="";tourView="form";TourRender();},true));
+            TLink(TT("Календарь","Calendar"),()=>{CancelTourReturn();tourCalendar=true;tourDay=null;TourRender();},tourCalendar));
+        var demoTab=TLink(TT("Тестовый турнир","Demo tournament"),()=>DemoEnter(true),false);
+        System.Windows.Automation.AutomationProperties.SetAutomationId(demoTab,"TournamentDemo");
+        buttons.Children.Add(demoTab);
+        if(hall?.viewerOnly!=true){
+            buttons.Children.Add(TA(TT("По коду","Join by code"),()=>{CancelTourReturn();tourCodeEntry=!tourCodeEntry;TourRender();}));
+            buttons.Children.Add(TA(TT("+   Создать турнир","+   New tournament"),()=>{CancelTourReturn();tourMessage="";tourView="form";TourRender();},true));
+        }else tourCodeEntry=false;
         var top=TS(TG("* Auto",title,buttons));
         if(tourCodeEntry){
             var edit=TourInput("",32);Action join=()=>{if(edit.Text.Trim().Length>0)TourSend("join",new{code=edit.Text.Trim().ToUpperInvariant()});};
@@ -342,7 +394,7 @@ internal sealed partial class Shell {
         ordering.SelectionChanged+=(s,e)=>{CancelTourReturn();tourSort=ordering.SelectedIndex;TourRender();};
         top.Children.Add(TM(TG("* 205",tabs,ordering),0,13,6,14));
         var rows=tourList.Where(t=>tourFilter==0||tourFilter==1&&t.state=="open"||tourFilter==2&&TourRunning(t)||
-                       tourFilter==3&&(t.joined||t.listed||!string.IsNullOrEmpty(t.role)||t.owner==hall?.accountId)||tourFilter==4&&t.state=="done");
+                       tourFilter==3&&(ViewerFollowing(t)||t.joined||t.listed||!string.IsNullOrEmpty(t.role)||t.owner==hall?.accountId)||tourFilter==4&&t.state=="done");
         rows=tourSort==1?rows.OrderBy(t=>t.start):tourSort==2?rows.OrderByDescending(t=>t.start):tourSort==3?rows.OrderByDescending(t=>t.count):
             rows.OrderBy(t=>TourRunning(t)?0:t.state=="open"?1:2).ThenBy(t=>t.state=="done"||t.state=="cancelled"?-t.start:t.start);
         var events=rows.ToArray();
@@ -361,11 +413,11 @@ internal sealed partial class Shell {
         foreach(var e in rows){
             string when=TourDate(e.start).ToString("dd.MM.yyyy   HH:mm");
             var name=TL(e.name,17,White54,true);name.ToolTip=e.name;
-            var state=TL(TourState(e),13,TourRunning(e)?Green54:e.state=="open"?Gold54:Dim54,true);
+            var state=TL(ViewerFollowing(e)?TT("Вы зритель","Following"):TourState(e),13,TourRunning(e)?Green54:e.state=="open"?Gold54:Dim54,true);
             var left=TS(name,TM(TL(e.ownerName+"   /   "+TourKind(e.format)+"   ·   FT"+e.ft,13,Dim54),0,5));
             var slot=TS(state,TM(TL(when,13,Dim54),0,5));
             var size=TS(TL(e.count+" / "+e.capacity,16,White54,true),TM(TL(TT("игроков","players"),12,Dim54),0,4));
-            var open=TA(e.state=="done"?TT("Результаты","Results"):TourRunning(e)?TT("Сетка","Bracket"):TT("Открыть","Details"),()=>{tourBracketId=TourRunning(e)?e.id:"";TourOpen(e.id);},TourRunning(e),124);
+            var open=TA(e.state=="done"?TT("Результаты","Results"):TourRunning(e)?TT("Обзор","Overview"):TT("Открыть","Details"),()=>TourOpen(e.id),TourRunning(e),124);
             FrameworkElement row;
             if(compact)row=TG("58 *",TourEmblem(e.emblem,42),TS(left,TM(TG("* Auto",slot,open),0,7)));
             else row=TG("80 * 135 202 140",TourEmblem(e.emblem,53),TM(left,4,0,12),size,slot,open);

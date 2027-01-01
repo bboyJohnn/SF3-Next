@@ -340,6 +340,7 @@ internal sealed class EmulatorOptions {
         readonly bool[] manual=new bool[2],preferKeyboard=new bool[2];
         Controller[] known=new Controller[0];
         internal EmulatorOptions Current{get;private set;}
+        internal bool ManualP1=>manual[0];
         internal void PreferManual(int side)=>manual[side-1]=true;
         internal void PreferSaved(ControlPreset map,bool removed){
             manual[map.Side-1]=false;

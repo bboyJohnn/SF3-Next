@@ -13,26 +13,31 @@ namespace Next {
 internal sealed partial class Shell {
     // The lobby replaces snapshots, but the surface keeps the current camera and
     // focused controls. The server owns every slot, result and qualification.
-    TourTree fullTree,overviewTree;
-    FrameworkElement TournamentBracket(TourEvent e,Action<TourMatch> select=null,bool compact=false){
-        var lastTree=compact?overviewTree:fullTree;
+    TourTree fullTree,overviewTree,directorTree;
+    string TreeIdentity(TourEvent e)=>InDemo(e)?DemoIdentity:TourMe;
+    FrameworkElement TournamentBracket(TourEvent e,Action<TourMatch> select=null,bool compact=false,bool side=false){
+        if(side)return TourSurface(e,select,ref directorTree,side:true);
+        if(compact)return TourSurface(e,select,ref overviewTree,compact:true);
+        return TourSurface(e,select,ref fullTree);
+    }
+    FrameworkElement TourSurface(TourEvent e,Action<TourMatch> select,ref TourTree lastTree,bool compact=false,bool side=false,bool stable=false){
         var matches=(e.matches??Array.Empty<TourMatch>()).Where(m=>m!=null&&m.id>0)
             .GroupBy(m=>m.id).Select(g=>g.First()).OrderBy(m=>m.id).ToArray();
         if(matches.Length==0){
-            if(compact)overviewTree=null;else fullTree=null;
+            lastTree=null;
             return new Border{Background=BrushOf(Primer.Canvas),CornerRadius=new CornerRadius(8),
                 Padding=new Thickness(25),Child=TourTree.Caption(
                 TT("Сетка появится после жеребьёвки","The bracket will appear after seeding"),16,Primer.Muted,true)};
         }
         var shape=e.format+";"+string.Join(";",matches.Select(m=>string.Join("/",m.id,m.stage,m.round,m.index,m.group,m.fromLeft,m.fromRight)));
         if(lastTree==null||lastTree.EventId!=e.id||lastTree.Shape!=shape||lastTree.Language!=Lang.Code||
-            lastTree.PaletteIndex!=Palette.Current||lastTree.Me!=(hall?.accountId??"")){
+            lastTree.PaletteIndex!=Palette.Current||lastTree.Me!=TreeIdentity(e)){
             var before=lastTree?.EventId==e.id?lastTree:null;
-            lastTree=new TourTree(this,e,matches,shape,before,compact);
-            if(compact)overviewTree=lastTree;else fullTree=lastTree;
+            lastTree=new TourTree(this,e,matches,shape,before,compact,side);
+
         }
         lastTree.Refresh(e,matches,select);
-        return lastTree.ShellView();
+        return lastTree.ShellView(stable);
     }
 
     sealed class TourTree {
@@ -50,7 +55,8 @@ internal sealed partial class Shell {
         readonly ScrollViewer scroll=new ScrollViewer{HorizontalScrollBarVisibility=ScrollBarVisibility.Auto,
             VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Background=BrushOf(Primer.Canvas),CanContentScroll=false};
         readonly ScaleTransform scale;
-        readonly bool compact;
+        readonly bool compact,side;
+        bool manualZoom;
         double firstLane;
         readonly TextBlock zoomLabel;
         readonly Button mine;
@@ -89,9 +95,9 @@ internal sealed partial class Shell {
             b.Click+=(sender,args)=>click();
             return b;
         }
-        internal TourTree(Shell shell,TourEvent e,TourMatch[] matches,string shape,TourTree old,bool compact){
-            this.compact=compact;
-            owner=shell;Me=owner.hall?.accountId??"";Shape=shape;EventId=e.id;
+        internal TourTree(Shell shell,TourEvent e,TourMatch[] matches,string shape,TourTree old,bool compact,bool side){
+            this.compact=compact;this.side=side;
+            owner=shell;Me=owner.TreeIdentity(e);Shape=shape;EventId=e.id;
             double factor=old?.scale.ScaleX??1;
             scale=new ScaleTransform(factor,factor);
             map.LayoutTransform=scale;
@@ -117,6 +123,10 @@ internal sealed partial class Shell {
                 scroll.Loaded+=(s,a)=>FitPreview();
             }else{
                 reset.ToolTip=TT("Исходный размер","Actual size");tools.Children.Add(reset);tools.Children.Add(more);
+                if(side){
+                    scroll.SizeChanged+=(s,a)=>FitDirector();
+                    scroll.Loaded+=(s,a)=>FitDirector();
+                }
             }
             var sections=new WrapPanel{VerticalAlignment=VerticalAlignment.Center};
             foreach(var jump in jumps.OrderBy(j=>j.Item2>0?1:0))sections.Children.Add(Command(jump.Item1,()=>Jump(jump.Item2,jump.Item3),Primer.Blue));
@@ -134,6 +144,13 @@ internal sealed partial class Shell {
                 scroll.ScrollToVerticalOffset(old.scroll.VerticalOffset);
             }
         }
+        void FitDirector(){
+            if(manualZoom||scroll.ActualWidth<50||scroll.ActualHeight<50||map.Width<1||map.Height<1)return;
+            double fit=Math.Min((scroll.ActualWidth-4)/map.Width,(scroll.ActualHeight-4)/map.Height);
+            double z=Math.Max(.78,Math.Min(1,Math.Floor(fit*100)/100));
+            if(Math.Abs(scale.ScaleX-z)>.001)scale.ScaleX=scale.ScaleY=z;
+            zoomLabel.Text=Math.Round(z*100)+"%";
+        }
         void FitPreview(){
             if(scroll.ActualWidth<50||scroll.ActualHeight<50||map.Width<1||firstLane<1)return;
             // Keep each round in sight horizontally. Long brackets scroll by lane.
@@ -147,6 +164,7 @@ internal sealed partial class Shell {
             scroll.ScrollToVerticalOffset(Math.Max(0,y*scale.ScaleY));
         }
         void Zoom(double step){
+            manualZoom=true;
             double z=scale.ScaleX, next=Math.Round(Math.Max(.4,Math.Min(1.6,z+step)),1);
             if(next==z)return;
             double x=(scroll.HorizontalOffset+scroll.ViewportWidth/2)/z;
@@ -155,7 +173,8 @@ internal sealed partial class Shell {
             scroll.ScrollToHorizontalOffset(x*next-scroll.ViewportWidth/2);
             scroll.ScrollToVerticalOffset(y*next-scroll.ViewportHeight/2);
         }
-        internal FrameworkElement ShellView(){
+        internal FrameworkElement ShellView(bool stable){
+            if(stable&&root.Parent is Border attached)return attached;
             if(root.Parent is Border previous)previous.Child=null;
             return new Border{Background=BrushOf(Primer.Surface),BorderBrush=BrushOf(Primer.Border),
                 BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(6),Child=root,MinHeight=compact?98:140};
@@ -269,7 +288,7 @@ internal sealed partial class Shell {
             foreach(var m in matches){
                 var s=slots[m.id];var a=Player(m.left);var b=Player(m.right);
                 s.Tile.IsHitTestVisible=s.Tile.Focusable=action!=null;
-                var stamp=new {m.left,m.right,m.leftWins,m.rightWins,m.target,m.winner,m.state,
+                var stamp=new {selected=side&&owner.directorPick==m.id,m.left,m.right,m.leftWins,m.rightWins,m.target,m.winner,m.state,
                     m.leftReady,m.rightReady,m.table,m.reason,m.watchers,
                     an=a?.name,ac=a?.country,av=a?.avatar,ao=a?.online,ast=a?.status,
                     bn=b?.name,bc=b?.country,bv=b?.avatar,bo=b?.online,bst=b?.status};
@@ -292,8 +311,9 @@ internal sealed partial class Shell {
             string state=Status(m),accent=StateColor(m);
             bool mineHere=Me.Length!=0&&(m.left==Me||m.right==Me),playing=m.state=="playing";
             var tile=slot.Tile;
-            tile.Background=BrushOf(Primer.Panel);
-            tile.BorderBrush=BrushOf(mineHere?Primer.MenuActive:playing?Green:
+            bool selected=side&&owner.directorPick==m.id;
+            tile.Background=BrushOf(selected?"#203851":Primer.Panel);
+            tile.BorderBrush=BrushOf(selected?Gold:mineHere?Primer.MenuActive:playing?Green:
                 m.state=="review"?Pink:m.state=="called"?Primer.Blue:Primer.Border);
             var body=new StackPanel{Width=Card-2,Height=High-2};
             var header=new DockPanel{Height=HeaderHeight,Background=BrushOf(playing?"#144DDBA2":Primer.Control)};

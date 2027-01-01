@@ -471,6 +471,7 @@ internal static class ReplayFrames {
 internal sealed partial class Shell {
     bool ReplayTest=>Testing&&(mode=="--test-play1"||mode=="--test-play2");
     bool PlayingReplay=>current?.IsReplay==true;
+    ReplayPlayer replayPlayer;
     void PlayReplay(ReplayInfo info){
         if(info==null||PlayingReplay||closing||quitting||Preview||(info.Test&&!Testing))return;
         if(current!=null){
@@ -485,7 +486,18 @@ internal sealed partial class Shell {
             a.Start("");
             SuspendLobby();
             PauseForGame();
+            info=a.Replay;
             ShowReplayStatus(info.P1+"   vs   "+info.P2+Lang.Get("   ·   Бой ")+info.Round,true);
+            if(a.Player!=null){
+                // An independent top-level window stays usable if the launcher
+                // is minimized. Closing either end always closes the other.
+                var window=replayPlayer=new ReplayPlayer(info,a.Player);
+                window.Closed+=(sender,args)=>{
+                    if(replayPlayer==window)replayPlayer=null;
+                    if(current==a)a.Stop(ReplayStopped);
+                };
+                window.Show();
+            }
             if(Testing)Note("PLAY "+info.Round+" "+info.Start+" "+info.Frames+" pid="+a.GameId);
         }catch(Exception ex){
             if(Testing)Note("ERROR replay "+ex.GetType().Name);
@@ -500,6 +512,7 @@ internal sealed partial class Shell {
         try{a.Tick();}catch(Exception){a.Stop(Lang.Get("Ошибка воспроизведения."),true);}
         if(!a.Ended)return;
         bool ok=!a.Failed;
+        replayPlayer?.Close();
         a.Dispose();current=null;
         if(ReplayTest||SocialTest){Note(ok?"PLAYED":"ERROR");Environment.ExitCode=ok?0:1;Close();return;}
         if(closing){Close();return;}

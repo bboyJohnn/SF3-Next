@@ -20,8 +20,8 @@ using Microsoft.Win32;
 #if SF3_QA
 [assembly: AssemblyMetadata("SF3_QA","1")]
 #endif
-[assembly: AssemblyVersion("0.9.87.0")]
-[assembly: AssemblyFileVersion("0.9.87.0")]
+[assembly: AssemblyVersion("0.9.97.0")]
+[assembly: AssemblyFileVersion("0.9.97.0")]
 namespace Next {
 internal sealed partial class Shell : Window {
     readonly FrameworkElement ui;
@@ -180,15 +180,21 @@ internal sealed partial class Shell : Window {
         if(a.Running)PauseForGame();
         if(FromHall)DrawOffer();
     }
+    bool closeAfterWarm;
     void Update() {
         ticks++;
         if(Preview){CheckUi();return;}
         // Leaving the lobby is asynchronous. Once shutdown has committed the
         // result, do not run the test sequencer again while waiting for HTTPS.
-        if(closing&&current==null&&viewSession==null)return;
+        DemoHousekeeping();
+        TourWarmTick();
+        if(closing&&current==null&&viewSession==null){
+            if(closeAfterWarm&&tourSpare==null&&tourRetiring==null&&demoDecoders.Count==0){closeAfterWarm=false;Close();}
+            return;
+        }
         if(ticks%10==0)TryBackground();
         if(PlayingReplay){ReplayTick();return;}
-        WatchTick();TourTick();
+        WatchTick();TourTick();DemoFeedTick();
         if(current?.Online==true)SeriesTick();
         HallTick();
         if(ReplayTest)return;
@@ -338,7 +344,12 @@ internal sealed partial class Shell : Window {
         Activated+=(s,e)=>{if(social!=null)RefreshSocial();};
         Closing+=async(s,e)=>{
             CloseSocial(false);ClosePlayerCard();
+            DemoStopPlayback(true);
+            if(tourSpare!=null)tourSpare.Stop();
             if(viewSession!=null){e.Cancel=true;closing=true;viewSession.Stop();return;}
+            if(current==null&&(tourSpare!=null||tourRetiring!=null||demoDecoders.Count>0)){
+                e.Cancel=true;closing=closeAfterWarm=true;return;
+            }
             if(current!=null){e.Cancel=true;ConcedeActiveGame();closing=true;current.Stop();ShowPage(FromHall?"Hall":"Session");return;}
             if(wire!=null){
                 e.Cancel=true;if(quitting)return;closing=true;

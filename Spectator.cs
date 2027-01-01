@@ -10,6 +10,11 @@ internal sealed partial class Shell {
     readonly bool WatchTest;
     Session viewSession;
     string viewStream="";
+    bool replacingView;
+    // The A process can exit after the user has already switched A -> B -> A.
+    // The stream ID alone no longer identifies a user-initiated close.
+    static bool WatchClosedByUser(bool replacing,string active,string ended)=>
+        !replacing&&!string.IsNullOrEmpty(ended)&&active==ended;
     int received,viewIndex,viewBase;
     static int JoinFrame(BroadcastState v){
         if(v.frames<1||v.frames>432000)throw new InvalidDataException();
@@ -85,7 +90,7 @@ internal sealed partial class Shell {
     }
     void DrawWatching(BroadcastState v){
         var hud=viewSession?.Hud;
-        int shown=hud?.WatchFrame??0;
+        int shown=viewSession?.FreshTourPicture==true?(hud?.WatchFrame??0):0;
         RenderWatching(v,shown,hud?.WatchGame??0,shown>0?hud.WatchedWins(1):null,shown>0?hud.WatchedWins(2):null);
     }
     void RenderWatching(BroadcastState v,int shown,int game,int? wins1,int? wins2){
@@ -116,25 +121,46 @@ internal sealed partial class Shell {
             Lang.Get("Бой")+" "+Math.Max(1,game)+"  ·  "+TimeSpan.FromSeconds(shown/60.0).ToString(@"hh\:mm\:ss");
     }
     void SyncView(BroadcastState v){
-        if(viewSession!=null&&(v==null||v.stream!=viewStream)){
-            viewSession.Stop();return;
+        bool reuse=viewSession!=null&&v!=null&&!closing&&!quitting&&current==null&&
+            v.table>=1&&v.table<=8&&!string.IsNullOrEmpty(v.stream)&&v.stream!=viewStream&&
+            TourEmbedded(v)&&viewSession.CanSwitchDesk(v)&&WatchedTable(v)!=null;
+        if(!reuse&&viewSession!=null&&(v==null||v.stream!=viewStream)){
+            replacingView=true;viewSession.Stop();
+            // The new selection has already been accepted. Do not spend a
+            // complete poll closing the old process before starting the next.
+            if(!TourEmbedded(v)||!viewSession.TournamentScreen||tourRetiring!=null||v.frames==0)return;
+            TourUnbindScreen();
+            tourRetiring=viewSession;
+            viewSession=null;viewStream="";received=viewBase=0;
         }
         if(v==null||closing||quitting||v.table<1||v.table>8||current!=null||string.IsNullOrEmpty(v.stream))return;
         var table=WatchedTable(v);
         if(table==null)return;
-        viewSession?.Hud?.WatchEdge(v.frames);
+        if(!reuse)viewSession?.Hud?.WatchEdge(v.frames);
         if(v.frames==0)return;
         try{
-            if(viewSession==null) {
+            if(viewSession==null||reuse) {
                 // Fix the origin once per watch session. Later rematches arrive
                 // in-band; changing our origin mid-stream would drop input.
                 viewBase=JoinFrame(v);
-                viewStream=v.stream;received=viewBase;
-                var dir=Testing?Path.Combine(lab,"view"+(++viewIndex)):null;
-                viewSession=new Session(-1,0,dir,account);
+                replacingView=false;viewStream=v.stream;received=viewBase;
+                if(reuse)TourUnbindScreen();
+                bool hot=!reuse&&TourEmbedded(v)&&tourSpare?.DeskAvailable==true;
+                if(Testing)viewIndex++;
+                var dir=Testing?(reuse?viewSession.DirectoryPath:hot?tourSpare.DirectoryPath:Path.Combine(lab,"view"+viewIndex)):null;
+                if(hot){viewSession=tourSpare;tourSpare=null;}
+                else if(!reuse)viewSession=new Session(-1,0,dir,account){TournamentScreen=TourEmbedded(v)};
                 SetupViewerHud(viewSession,table,dir);
                 viewSession.Hud.BeginWatch(v);
-                viewSession.Start("");PauseForGame();
+                if(viewSession.TournamentScreen){
+                    viewSession.SelectDesk(v,table,reuse);
+                    if(!reuse){
+                        if(!hot)viewSession.WarmDesk();
+                        viewSession.AttachDesk();
+                    }
+                }else viewSession.Start("");
+                PauseForGame();
+                if(viewSession.TournamentScreen)TourBindScreen();
 
                 if(Testing)Note("WATCH "+v.table+" "+viewIndex+" lateFrames="+v.frames+" pid="+viewSession.GameId);
                 nextPoll=0;
@@ -160,15 +186,20 @@ internal sealed partial class Shell {
         if(viewSession!=null){
             try{viewSession.Tick();}catch(Exception){viewSession.Stop(Lang.Get("Ошибка просмотра."),true);}
             if(viewSession.Ended){
-                bool manual=hall?.watch?.stream==viewStream;
+                bool manual=WatchClosedByUser(replacingView,hall?.watch?.stream,viewStream);
+                replacingView=false;
                 bool failed=viewSession.Failed;
+                if(viewSession.TournamentScreen)TourUnbindScreen();
                 viewSession.Dispose();viewSession=null;viewStream="";received=viewBase=0;
                 if(closing){Close();return;}
+                if(!manual&&!tourLeavePending&&connected&&TourEmbedded(hall?.watch)&&hall.watch.frames>0)
+                    SyncView(hall.watch);
                 if(manual){if(failed)Info(Lang.Get("FBNeo завершил просмотр с ошибкой."));ChangeView(0);}
                 if(hall?.watch==null||manual){
 
                     ResumeAfterGame();if(hall!=null){lastTables=rosterStamp="";DrawTables();DrawPlayers();DrawOffer();}
                 }
+                if(hall?.watch==null&&page=="Tournaments"&&tourView=="event"&&tourEvent!=null)TourRender(true);
                 nextPoll=0;
             }
         }

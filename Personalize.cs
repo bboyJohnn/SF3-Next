@@ -167,7 +167,7 @@ internal sealed partial class Shell {
            Session.DelayAtStart(3,false,"direct",4)!=3||Session.DelayAtStart(3,true,"relay",130)!=3||
            Session.DelayAtStart(3,true,"direct",-1)!=3||Session.DelayAtStart(3,true,null,0)!=3)
             throw new InvalidDataException("Post-consent GGPO delay");
-        int[] pings={30,60,100,139,140,150,174,175,200,250},expected={1,1,2,3,4,4,4,5,5,5};
+        int[] pings={30,60,74,75,100,107,124,125,139,140,150,174,175,200,250},expected={1,1,1,2,2,2,2,3,3,4,4,4,5,5,5};
         for(int i=0;i<pings.Length;i++){
             int rtt=pings[i];
             if(Session.DelayAtStart(5,true,"direct",rtt)!=expected[i]||

@@ -1,6 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.IO;
+using System.Threading.Tasks;
+using Microsoft.Win32.SafeHandles;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
@@ -12,14 +15,15 @@ internal sealed class Controller {
     internal readonly int Slot;
     internal readonly string Name;
     internal readonly Guid Instance;
+    internal readonly bool SwitchPro;
     internal bool Xbox=>Instance==Guid.Empty;
     internal int Code(int sub)=>0x4000|(Slot<<8)|sub;
     // DirectInput gives us a per-device GUID, independent of FBNeo's pad order.
     // XInput does not pair its slots with HID instances when several pads are
     // present. Do not guess which GUID belongs to which user in that case.
     internal readonly string DeviceKey;
-    internal Controller(int index,string name,Guid instance,Guid xboxIdentity=default(Guid)){
-        Slot=index;Name=name;Instance=instance;
+    internal Controller(int index,string name,Guid instance,Guid xboxIdentity=default(Guid),bool switchPro=false){
+        Slot=index;Name=name;Instance=instance;SwitchPro=switchPro;
         DeviceKey=!Xbox?"d:"+instance.ToString("N"):
             xboxIdentity!=Guid.Empty?"x:"+xboxIdentity.ToString("N"):"slot:"+index+":"+name;
     }
@@ -131,7 +135,7 @@ internal static class Controllers {
         }
         foreach(var device in devices){
             if(slot>=Limit)break;
-            if(xbox==null||!products.Contains(device.ProductId))pads.Add(new Controller(slot++,device.Name,device.Instance));
+            if(xbox==null||!products.Contains(device.ProductId))pads.Add(new Controller(slot++,device.Name,device.Instance,switchPro:device.ProductId==0x2009057e));
         }
         return pads.ToArray();
     }
@@ -200,7 +204,8 @@ internal static class Controllers {
     // Keep the native IDirectInputDevice8W vtable order from dinput.h.
     [ComImport,Guid("54D41081-DC15-4833-A41B-748F73A38179"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     interface IJoystick {
-        void GetCapabilities();void EnumObjects();void GetProperty();
+        void GetCapabilities();void EnumObjects();
+        [PreserveSig] int GetProperty(IntPtr id,ref DevicePath path);
         [PreserveSig] int SetProperty(IntPtr id,ref AxisRange range);
         [PreserveSig] int Acquire();
         [PreserveSig] int Unacquire();
@@ -241,14 +246,107 @@ internal static class Controllers {
             return stick.SetDataFormat(ref fmt)>=0;
         }finally{Marshal.FreeHGlobal(fmt.Elements);}
     }
+    [StructLayout(LayoutKind.Sequential,CharSet=CharSet.Unicode)]
+    struct DevicePath {
+        internal int Size,HeaderSize,Obj,How;
+        internal Guid Class;
+        [MarshalAs(UnmanagedType.ByValTStr,SizeConst=260)] internal string Path;
+    }
+    // A wired Switch Pro can send full reports (0x30) while Windows
+    // interprets the packet timer as a button bitfield. Match the exact
+    // DirectInput instance, open read-only and never change device mode.
+    // Format reference: dekuNukem/Nintendo_Switch_Reverse_Engineering,
+    // bluetooth_hid_notes.md, standard input report.
+    sealed class ProReports:IDisposable {
+        [DllImport("kernel32.dll",CharSet=CharSet.Unicode,EntryPoint="CreateFileW",ExactSpelling=true)]
+        static extern SafeFileHandle OpenInput(string path,uint access,uint share,IntPtr security,int disposition,uint flags,IntPtr template);
+        readonly FileStream stream;
+        readonly byte[] packet=new byte[512];
+        readonly CancellationTokenSource stop=new CancellationTokenSource();
+        Task<int> pending;
+        int seenAt;
+        bool full;
+        internal bool Simple{get;private set;}
+        internal bool Ready=>full||Simple||unchecked((uint)(Environment.TickCount-seenAt))>=180;
+        readonly List<int> current=new List<int>(20);
+        ProReports(SafeFileHandle h){
+            stream=new FileStream(h,FileAccess.Read,packet.Length,true);
+            seenAt=Environment.TickCount;
+        }
+        internal static ProReports Open(IJoystick device){
+            var property=new DevicePath{Size=Marshal.SizeOf(typeof(DevicePath)),HeaderSize=16,Path=""};
+            if(device.GetProperty(new IntPtr(12),ref property)<0||string.IsNullOrEmpty(property.Path))return null;
+            var path=property.Path;
+            // Windows exposes the simple Bluetooth interface under a
+            // different path. Keep its normal DirectInput mapping.
+            if(!path.StartsWith(@"\\?\HID#VID_057E&PID_2009",StringComparison.OrdinalIgnoreCase))return null;
+            var handle=OpenInput(path,0x80000000u,3,IntPtr.Zero,3,0x40000000u,IntPtr.Zero);
+            if(handle.IsInvalid){handle.Dispose();throw new IOException("Pro Controller unavailable");}
+            try{return new ProReports(handle);}
+            catch{handle.Dispose();throw;}
+        }
+        // Expose the same button/hat/axis codes as the standard layout.
+        static void DecodePro(Controller pad,byte[] b,List<int> keys){
+            int n=pad.Code(0),right=b[3],shared=b[4],left=b[5];
+            int buttons=((right&4)>>2)|((right&8)>>2)|((right&1)<<2)|((right&2)<<2)|
+                        ((left&64)>>2)|((right&64)>>1)|((left&128)>>1)|(right&128)|
+                        ((shared&3)<<8)|((shared&8)<<7)|((shared&4)<<9)|((shared&48)<<8);
+            for(int i=0;i<14;i++)if((buttons&(1<<i))!=0)keys.Add(n+128+i);
+            if((left&8)!=0)keys.Add(n+16);
+            if((left&4)!=0)keys.Add(n+17);
+            if((left&2)!=0)keys.Add(n+18);
+            if((left&1)!=0)keys.Add(n+19);
+            for(int i=0;i<2;i++){
+                int k=6+i*3;
+                int x=b[k]|((b[k+1]&15)<<8),y=(b[k+1]>>4)|(b[k+2]<<4);
+                Axis(keys,n+4*i,(x-2048)*16);
+                Axis(keys,n+4*i+2,(2048-y)*16);
+            }
+        }
+        internal bool Read(Controller pad,List<int> keys){
+            for(int i=0;i<16;i++){
+                if(pending==null)pending=stream.ReadAsync(packet,0,packet.Length,stop.Token);
+                if(!pending.IsCompleted)break;
+                int size=pending.GetAwaiter().GetResult();
+                pending=null;
+                if(size<=0)return false;
+                if(packet[0]==0x3f){Simple=true;full=false;current.Clear();continue;}
+                if((packet[0]!=0x30&&packet[0]!=0x31)||size<12)continue;
+                Simple=false;full=true;seenAt=Environment.TickCount;
+                current.Clear();DecodePro(pad,packet,current);
+            }
+            if(full&&unchecked((uint)(Environment.TickCount-seenAt))<125)keys.AddRange(current);
+            return true;
+        }
+        public void Dispose(){
+            stop.Cancel();
+            stream.Dispose();
+            stop.Dispose();
+        }
+    }
     sealed class Stick:IDisposable {
+        ProReports pro;
+        internal bool Ready=>pro==null||pro.Ready;
         internal IJoystick Device;
         internal Controller Pad;
         int axes;
         readonly byte[] state=new byte[DataSize];
-        IntPtr buffer;
+        IntPtr buffer,owner;
         internal bool Setup(IntPtr window){
-            if(!Configure(Device)||Device.SetCooperativeLevel(window,6)<0)return false; // Foreground, non-exclusive.
+            owner=window;
+            // Do not grab the DirectInput stream merely to open the
+            // independently shared USB interface. In full-report mode it
+            // contains no usable input and Acquire can fail during activation.
+            if(Pad.SwitchPro){
+                try{pro=ProReports.Open(Device);}
+                catch(IOException){return false;}
+                catch(UnauthorizedAccessException){return false;}
+                if(pro!=null)return true;
+            }
+            return AcquireStandard();
+        }
+        bool AcquireStandard(){
+            if(!Configure(Device)||Device.SetCooperativeLevel(owner,6)<0)return false; // Foreground, non-exclusive.
             var range=new AxisRange{Size=24,HeaderSize=16,How=1,Min=-32768,Max=32767};
             for(int i=0;i<8;i++){
                 range.Offset=i*4;
@@ -260,6 +358,13 @@ internal static class Controllers {
             return true;
         }
         internal bool Read(List<int> keys){
+            if(pro!=null){
+                try{if(!pro.Read(Pad,keys))return false;}
+                catch(IOException){return false;}
+                catch(UnauthorizedAccessException){return false;}
+                if(!pro.Simple)return true;
+                if(buffer==IntPtr.Zero&&!AcquireStandard())return false;
+            }
             Device.Poll();
             if(Device.GetDeviceState(DataSize,buffer)<0)return false;
             Marshal.Copy(buffer,state,0,DataSize);
@@ -267,7 +372,7 @@ internal static class Controllers {
         }
         public void Dispose(){
             if(Device==null)return;
-            try{Device.Unacquire();}
+            try{pro?.Dispose();if(buffer!=IntPtr.Zero)Device.Unacquire();}
             finally{
                 if(buffer!=IntPtr.Zero){Marshal.FreeHGlobal(buffer);buffer=IntPtr.Zero;}
                 Marshal.ReleaseComObject(Device);
@@ -287,7 +392,7 @@ internal static class Controllers {
 
     // One foreground, nonexclusive acquisition per device. All COM objects
     // are created, polled and released on the same worker, never on WPF.
-    internal static void Poll(Controller[] pads,IntPtr window,CancellationToken cancel,Action<List<int>> frame,bool navigation){
+    internal static void Poll(Controller[] pads,IntPtr window,CancellationToken cancel,Action<List<int>> frame,bool navigation,int interval=0){
         var direct=new List<Stick>();var xbox=pads.Where(p=>p.Xbox).ToArray();
         IDirectInput input=null;
         try{
@@ -310,8 +415,8 @@ internal static class Controllers {
                 }
                 foreach(var stick in direct)if(!stick.Read(down))lost=true;
                 if(lost&&navigation)break;
-                frame(down);
-                if(cancel.WaitHandle.WaitOne(navigation?16:22))break;
+                if(direct.All(s=>s.Ready))frame(down);
+                if(cancel.WaitHandle.WaitOne(interval>0?interval:navigation?16:22))break;
             }
         }finally{
             foreach(var stick in direct)stick.Dispose();

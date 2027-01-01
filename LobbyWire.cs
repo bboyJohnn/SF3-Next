@@ -224,6 +224,9 @@ internal sealed class LiveMatch {
     public bool finished {get;set;}
 }
 internal sealed class LobbyState {
+    public int artNext {get;set;}=-1;
+    public string artHash {get;set;}="";
+    public string artData {get;set;}="";
     public int tourVersion {get;set;}
     public TourEvent[] events {get;set;}
     public TourEvent tourney {get;set;}

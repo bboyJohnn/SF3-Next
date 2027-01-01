@@ -123,13 +123,57 @@ internal sealed class Session : IDisposable {
     internal string TrainingConfig;
     internal bool IsReplay=>side==-2;
     internal ReplayInfo Replay;
+    internal ReplayBridge Player {get; private set;}
     internal int GameId=>game?.Id??0;
     internal int BridgeId=>net?.Id??0;
     internal int Side=>side;
-    internal string FeedPath=>In("feed.bin");
+    int deskGeneration,deskFloor;
+    string deskTournament;
+    readonly System.Collections.Generic.Dictionary<string,int> deskKeys=new System.Collections.Generic.Dictionary<string,int>(StringComparer.Ordinal);
+    string DeskFile(int n)=>In(n==0?"feed.bin":"feed.bin."+n.ToString(System.Globalization.CultureInfo.InvariantCulture));
+    internal string FeedPath=>DeskFile(deskGeneration);
+    internal bool FreshTourPicture=>!TournamentScreen||
+        (Player!=null&&Player.Frame>=deskFloor-1&&
+         (Player.RoundStart[0]==deskGeneration+1||
+          (deskGeneration==0&&Player.RoundStart[0]<0&&!Player.Pending)));
+    internal bool CanSwitchDesk(BroadcastState v)=>TournamentScreen&&Running&&Alive(game)&&
+        !string.IsNullOrEmpty(deskTournament)&&deskTournament==v.tournament&&v.startFrame==0&&
+        v.frames>0&&deskGeneration<4096&&Hud.TourGeneration==deskGeneration+1&&
+        Player.Frame>=0&&FreshTourPicture;
+    // The local key never leaves this process pair. Reassigned tables and
+    // restarted sets get fresh keys, even when both names are unchanged.
+    internal void SelectDesk(BroadcastState v,ArcadeTable table,bool reuse){
+        string key=v.stream+"|"+v.tourMatch+"|"+table.seats[0].id+"|"+table.seats[1].id;
+        if(!deskKeys.TryGetValue(key,out int id)){id=deskKeys.Count+1;deskKeys.Add(key,id);}
+        deskFloor=v.frames;
+        deskTournament=v.startFrame==0?v.tournament:null;
+        if(!reuse)return;
+        // Never truncate an input file still in use by the previous stream.
+        // Set the new generation last so the worker sees complete metadata.
+        using(File.Open(DeskFile(deskGeneration+1),FileMode.CreateNew,FileAccess.Write,FileShare.ReadWrite)){}
+        ++deskGeneration;
+        Player.Send(-1,true,100,0,deskGeneration,id);
+        if(!test)try{File.Delete(DeskFile(deskGeneration-1));}
+            catch(IOException){}catch(UnauthorizedAccessException){}
+    }
     internal string ResultPath=>In("winner.txt");
     internal string DirectoryPath=>profile;
     internal bool Watching=>side==-1;
+    internal bool TournamentScreen;
+    EventWaitHandle tourGate;
+    string tourGateName;
+    internal void WarmDesk(){
+        if(!Watching||game!=null||Hud==null||tourGate!=null)throw new InvalidOperationException();
+        TournamentScreen=true;
+        tourGateName=@"Local\SF3NextTour_"+Guid.NewGuid().ToString("N");
+        tourGate=new EventWaitHandle(false,EventResetMode.ManualReset,tourGateName,out bool mine);
+        if(!mine)throw new IOException();
+        Start("");
+    }
+    internal bool DeskAvailable=>tourGate!=null&&Running&&Alive(game)&&clock.ElapsedMilliseconds<110000;
+    internal void AttachDesk(){
+        if(!DeskAvailable||!tourGate.Set())throw new IOException();
+    }
     readonly int side,identity;
     int delay;
     internal bool AutomaticGameDelay;
@@ -202,7 +246,7 @@ internal sealed class Session : IDisposable {
         temp=labDir??Path.Combine(Local,"client","sessions",Guid.NewGuid().ToString("N"));
     }
     internal void Start(string code) {
-        ReplayFrames.Interrupt();
+        if(tourGate==null)ReplayFrames.Interrupt();
         if(Standalone&&(side!=0||Training))throw new InvalidOperationException("FBNeo");
         string missing=Check(identity);
         if(missing!=null)throw new InvalidOperationException(missing);
@@ -210,6 +254,14 @@ internal sealed class Session : IDisposable {
         // Independent Windows profiles can both be account 1 on this PC.
         // Reserve one loopback port pair for both processes, leaving the
         // account key, FBNeo profile, tournament side and GGPO role intact.
+        // A waiting tournament decoder uses only its own read-only input
+        // file and anonymous maps. It never opens controller profiles or UDP.
+        if(tourGate!=null){
+            Directory.CreateDirectory(temp);
+            using(File.Open(FeedPath,FileMode.CreateNew,FileAccess.Write,FileShare.ReadWrite)){}
+            Player=new ReplayBridge(432000,true);
+            Launch();return;
+        }
         int localSlot=identity;
         bool occupied=false;
         for(int i=0;i<(Online?8:1);i++){
@@ -221,7 +273,7 @@ internal sealed class Session : IDisposable {
         if(!occupied)throw new InvalidOperationException(Lang.Get("Этот профиль занят в другом окне."));
         portSlot=localSlot;
         Prepare();
-        launchFullscreen=EmulatorOptions.Apply(profile,side==0&&!Training,test?profile:null);
+        if(!IsReplay||test)launchFullscreen=EmulatorOptions.Apply(profile,side==0&&!Training,test?profile:null);
         // Initial settings are loaded by FBNeo from the INI. Only later
         // changes need the mailbox, including changes while GGPO connects.
         if(!IsReplay&&!Watching){
@@ -230,8 +282,18 @@ internal sealed class Session : IDisposable {
             catch(IOException){}catch(UnauthorizedAccessException){}
         }
         Directory.CreateDirectory(temp);
-        if(IsReplay)Replay=ReplayStore.Extract(Replay,FeedPath);
-        if(Watching)using(File.Open(FeedPath,FileMode.CreateNew,FileAccess.Write,FileShare.ReadWrite)){}
+        if(IsReplay){
+            Replay=ReplayStore.Extract(Replay,FeedPath);
+            // Keep the unattended legacy replay checks on their run-to-end path.
+            if(!test)Player=new ReplayBridge(Replay.Frames);
+        }
+        if(Watching){
+            using(File.Open(FeedPath,FileMode.CreateNew,FileAccess.Write,FileShare.ReadWrite)){}
+            if(TournamentScreen){
+                launchFullscreen=false;
+                Player=new ReplayBridge(432000,true);
+            }
+        }
         if(!Online){Launch();return;}
         string command="room "+(side==1?"create":"join -")+" --seconds 7200 --wait-ggpo yes --stop \""+In("stop")+"\" --stats \""+In("stats")+"\"";
         if(identity!=side)command+=" --identity \""+Key(identity)+"\"";
@@ -276,6 +338,24 @@ internal sealed class Session : IDisposable {
             if(test)for(int i=0;i<3;i++)wr.WriteLine("nAudSampleRate["+i+"] 0");
         }
     }
+    // Embedded tournament recordings never reserve a player slot, read a key,
+    // start a network bridge or reuse a user's configured replay directory.
+    bool demoDecoder;
+    internal void StartDemoReplay(byte[] input,int first,int target,bool play){
+        if(!IsReplay||test||game!=null||Player!=null||Stopping||input==null||
+            (input.Length&3)!=0||first<0||first>=input.Length/4)throw new InvalidOperationException();
+        string error=Check(-2);
+        if(error!=null)throw new InvalidOperationException(error);
+        demoDecoder=true;
+        Directory.CreateDirectory(temp);
+        using(var stream=File.Open(FeedPath,FileMode.CreateNew,FileAccess.Write,FileShare.Read))
+            stream.Write(input,0,input.Length);
+        Replay=new ReplayInfo{Start=first,Frames=input.Length/4-first};
+        Player=new ReplayBridge(Replay.Frames,true);
+        Player.Volume=0;
+        Player.Send(target,play,100,0,-1,-1);
+        Launch();
+    }
     void Launch() {
         if(game!=null||Stopping)return;
         string args=launchFullscreen?"sfiii3nr1":"sfiii3nr1 -w";
@@ -287,15 +367,29 @@ internal sealed class Session : IDisposable {
             args+=" --sf3-training"+(test?" --sf3-test":"");
         }
         if(IsReplay)args+=" --sf3-replay"+(test?" --sf3-test":"");
-        if(Watching)args+=" --sf3-watch"+(test?" --sf3-test":"");
+        if(Watching)args+=" --sf3-watch"+(test&&!TournamentScreen?" --sf3-test":"");
         if(Online)args+=" --sf3-player="+side+" --sf3-delay="+(Hud?.Exercise==true&&!Hud.VoteTest?0:delay)+(test&&!liveTest?" --sf3-test":"");
-        var cfg=new ProcessStartInfo(Exe,args){UseShellExecute=false,WorkingDirectory=profile};
+        var cfg=new ProcessStartInfo(Exe,args){UseShellExecute=false,WorkingDirectory=tourGate==null&&!demoDecoder?profile:temp};
+        cfg.EnvironmentVariables.Remove("SF3_TOUR_WARM");
+        cfg.EnvironmentVariables.Remove("SF3_TOUR_GATE");
+        if(tourGate!=null){
+            cfg.EnvironmentVariables["SF3_TOUR_WARM"]="1";
+            cfg.EnvironmentVariables["SF3_TOUR_GATE"]=tourGateName;
+        }
         cfg.EnvironmentVariables["SF3_KEEP_CWD"]="1";
         cfg.EnvironmentVariables.Remove("SF3_FEED_PATH");
         cfg.EnvironmentVariables.Remove("SF3_NET_RUNAHEAD");
         if(Online&&HudOptions.LoadAhead(test?profile:null))cfg.EnvironmentVariables["SF3_NET_RUNAHEAD"]="1";
         cfg.EnvironmentVariables.Remove("SF3_RESULT_PATH");
         cfg.EnvironmentVariables.Remove("SF3_REPLAY_START");
+        cfg.EnvironmentVariables.Remove("SF3_REPLAY_MAP");
+        cfg.EnvironmentVariables.Remove("SF3_PREVIEW_ROMS");
+        if(Player!=null){
+            cfg.CreateNoWindow=true;
+            cfg.WindowStyle=ProcessWindowStyle.Hidden;
+            cfg.EnvironmentVariables["SF3_REPLAY_MAP"]=Player.Name;
+            cfg.EnvironmentVariables["SF3_PREVIEW_ROMS"]=Roms.TrimEnd('\\')+"\\";
+        }
         ConfigureRanked(cfg);
         ConfigureRecovery(cfg);
         cfg.EnvironmentVariables.Remove("SF3_VOTE_TEST");
@@ -451,7 +545,11 @@ internal sealed class Session : IDisposable {
             // Read the terminal report asynchronously, without waiting on
             // the dispatcher for endpoint teardown or the master's leave.
             if(Alive(game)&&Alive(net)&&!UdpDrained()&&now-stopAt<=9)return;
-            if(Alive(game)&&(!closeSent||test&&now-stopAt>3)) {
+            // The replay worker has no HWND. Its normal exit is requested
+            // through the mailbox; only terminate our own stalled worker.
+            if(Player!=null&&Alive(game)){
+                if(now-stopAt>8)try{game.Kill();}catch(InvalidOperationException){}catch(System.ComponentModel.Win32Exception){}
+            }else if(Alive(game)&&(!closeSent||test&&now-stopAt>3)) {
                 try{game.Refresh();closeSent=game.CloseMainWindow();}catch(InvalidOperationException){}
             }
             Ended=!Alive(game)&&!Alive(net);
@@ -489,15 +587,40 @@ internal sealed class Session : IDisposable {
     internal void Stop(string result=null,bool fail=false) {
         if(Stopping)return;
         Stopping=true; Result=result??Lang.Get("Комната закрыта.");Failed=fail;Code="";stopAt=clock.Elapsed.TotalSeconds;
+        Player?.Stop();
         if(AwaitScore==null)SignalStop();
     }
     public void Dispose() {
+        tourGate?.Dispose();tourGate=null;
+        Player?.Dispose();Player=null;
         LiveControls?.Dispose();LiveControls=null;
         Hud?.Dispose();game?.Dispose();net?.Dispose();
         if(guard!=null){guard.ReleaseMutex();guard.Dispose();guard=null;}
-        if(!test)try{
-            foreach(string file in new[]{"stop","stats","feed.bin","winner.txt","winner.txt.next","winner.txt.next.tmp"})File.Delete(In(file));
-            Directory.Delete(temp,false);
+        if(!test)ClearSessionFiles(temp,tourGateName!=null||demoDecoder,deskGeneration);
+    }
+    static void ClearSessionFiles(string root,bool desk,int generation=0) {
+        try{
+            if(!Directory.Exists(root)||(File.GetAttributes(root)&FileAttributes.ReparsePoint)!=0)return;
+            foreach(string file in new[]{"stop","stats","feed.bin","winner.txt","winner.txt.next","winner.txt.next.tmp"})
+                File.Delete(Path.Combine(root,file));
+            if(desk){
+                for(int n=1;n<=generation;n++)File.Delete(Path.Combine(root,"feed.bin."+n.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+                // Warm FBNeo runs with an isolated working directory. Delete only
+                // its startup log and empty, known directories, never a subtree.
+                File.Delete(Path.Combine(root,"sf3-start.tsv"));
+                var config=Path.Combine(root,"config");
+                if(Directory.Exists(config)&&(File.GetAttributes(config)&FileAttributes.ReparsePoint)==0){
+                    foreach(string name in new[]{"games","ips","localisation","presets"})RemoveEmpty(Path.Combine(config,name));
+                    RemoveEmpty(config);
+                }
+                foreach(string name in new[]{"recordings","roms","savestates","screenshots","avi"})RemoveEmpty(Path.Combine(root,name));
+            }
+            RemoveEmpty(root);
+        }catch(IOException){}catch(UnauthorizedAccessException){}
+    }
+    static void RemoveEmpty(string path){
+        try{
+            if(Directory.Exists(path)&&(File.GetAttributes(path)&FileAttributes.ReparsePoint)==0)Directory.Delete(path,false);
         }catch(IOException){}catch(UnauthorizedAccessException){}
     }
 }
